@@ -1,4 +1,4 @@
-{ hostConfig, ... }:
+{ lib, hostConfig, ... }:
 
 let
   profile = hostConfig.nextdnsProfile;
@@ -27,7 +27,7 @@ in
       enable = true;
       # Don't hand DHCP-provided DNS servers to resolved: all lookups go
       # through the encrypted servers below.
-      dns = "none";
+      dns = lib.mkForce "none";
       wifi.macAddress = "stable"; # per-network random MAC
     };
 
