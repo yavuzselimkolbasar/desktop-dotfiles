@@ -1,7 +1,12 @@
 { lib, pkgs, hostConfig, ... }:
 
 let
-  inherit (lib.hm.gvariant) mkTuple mkUint32 mkInt32 mkDouble mkVariant;
+  inherit (lib.hm.gvariant) mkTuple mkUint32;
+  xkbSource =
+    if hostConfig.keyboardVariant == "" then
+      hostConfig.keyboard
+    else
+      "${hostConfig.keyboard}+${hostConfig.keyboardVariant}";
   pinnedApps = "[{'id': <'org.gnome.Nautilus.desktop'>}, {'id': <'org.gnome.Console.desktop'>}, {'id': <'com.github.tchx84.Flatseal.desktop'>}, {'id': <'termius-app.desktop'>}, {'id': <'com.vscodium.codium.desktop'>}, {'id': <'io.ente.auth.desktop'>}, {'id': <'com.bitwarden.desktop.desktop'>}, {'id': <'com.brave.Browser.desktop'>}, {'id': <'com.discordapp.Discord.desktop'>}, {'id': <'steam.desktop'>}, {'id': <'page.kramo.Cartridges.desktop'>}, {'id': <'io.github.kolunmi.Bazaar.desktop'>}, {'id': <'com.obsproject.Studio.desktop'>}]";
 in
 {
@@ -66,6 +71,7 @@ in
       gtk-enable-primary-paste = false;
       gtk-theme                = "adw-gtk3-dark";
       icon-theme               = "Colloid-Dark";
+      cursor-theme             = "Bibata-Modern-Classic";
     };
 
     # ── Background ─────────────────────────────────────────────────────────
@@ -175,8 +181,8 @@ in
       custom-keybindings = [
         "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/"
         "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom1/"
-        "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom2/"
-      ];
+      ] ++ lib.optional hostConfig.dualBoot
+        "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom2/";
       help               = [ "@as []" ];
       logout             = [ "@as []" ];
       magnifier          = [ "@as []" ];
@@ -204,15 +210,15 @@ in
       name    = "File Manager";
     };
 
-    "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom2" = {
+    "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom2" = lib.mkIf hostConfig.dualBoot {
       binding = "<Control><Alt>w";
-      command = "pkexec winboot";
-      name    = "Winboot";
+      command = "winboot";
+      name    = "Reboot to Windows";
     };
 
     # ── Input ──────────────────────────────────────────────────────────────
     "org/gnome/desktop/input-sources" = {
-      sources     = [ (mkTuple [ "xkb" "us" ]) ];
+      sources     = [ (mkTuple [ "xkb" xkbSource ]) ];
       xkb-options = [ "terminate:ctrl_alt_bksp" "lv3:ralt_switch" ];
     };
 
@@ -281,7 +287,7 @@ in
 
     # ── App Folders ────────────────────────────────────────────────────────
     "org/gnome/desktop/app-folders" = {
-      folder-children = [ "System" "Utilities" "YaST" "Pardus" ];
+      folder-children = [ "System" "Utilities" ];
     };
 
     "org/gnome/desktop/app-folders/folders/System" = {

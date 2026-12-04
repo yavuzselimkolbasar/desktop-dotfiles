@@ -1,4 +1,4 @@
-{ config, pkgs, hostConfig, ... }:
+{ hostConfig, ... }:
 
 {
   imports = [
@@ -6,7 +6,7 @@
     ./gnome.nix
   ];
 
-  home.username      = hostConfig.username;
+  home.username = hostConfig.username;
   home.homeDirectory = "/home/${hostConfig.username}";
-  home.stateVersion  = "25.11";
+  home.stateVersion = hostConfig.stateVersion;
 }

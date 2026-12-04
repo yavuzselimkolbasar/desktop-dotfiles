@@ -1,15 +1,13 @@
-{ config, pkgs, lib, hostConfig, ... }:
+{ lib, pkgs, hostConfig, ... }:
 
 {
   # ==================================================
-  # GNOME + GDM
+  # GNOME + GDM (Wayland)
   # ==================================================
-  services.xserver.enable              = true;
-  programs.dconf.enable                = true;
-  services.displayManager.gdm.enable   = true;
+  services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
-  services.gnome.core-apps.enable      = false;
-  services.flatpak.enable              = true;
+  services.gnome.core-apps.enable = false; # apps are picked in home/packages.nix
+  services.gnome.gnome-remote-desktop.enable = false; # not needed, one less listening service
 
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour
@@ -17,52 +15,36 @@
     yelp
   ];
 
-  # ==================================================
-  # PORTALS & SESSION
-  # ==================================================
-  xdg.portal.extraPortals          = [ pkgs.xdg-desktop-portal-gnome ];
-  xdg.portal.config.common.default = "gnome";
+  services.flatpak.enable = true;
 
-  environment.sessionVariables = {
-    XDG_DATA_DIRS = [
-      "/var/lib/flatpak/exports/share"
-      "/home/${hostConfig.username}/.local/share/flatpak/exports/share"
-      "/etc/profiles/per-user/${hostConfig.username}/share"
-    ];
-    NIXOS_OZONE_WL = "1";
-  };
+  environment.sessionVariables.NIXOS_OZONE_WL = "1"; # Electron/Chromium apps on Wayland
 
-  # ==================================================
-  # SYSTEM PACKAGES
-  # ==================================================
-  environment.systemPackages = with pkgs; [
-    nextdns
-    efibootmgr
-    gamemode
-    gamescope
-    scx.full
-    xwayland
-  ] ++ lib.optionals hostConfig.dualBoot [
-    (pkgs.writeShellScriptBin "winboot" ''
-      #!/bin/sh
-      BOOTNUM=$(efibootmgr | grep -i "Windows Boot Manager" | grep '\*' | grep -oP 'Boot\K[0-9]+')
-      if [ -z "$BOOTNUM" ]; then
-        echo "Error: Windows Boot Manager not found"
-        exit 1
-      fi
-      pkexec sh -c "efibootmgr -n '$BOOTNUM' > /dev/null 2>&1 || { echo 'Error: efibootmgr failed'; exit 1; } && reboot"
-    '')
+  fonts.packages = with pkgs; [
+    inter
+    noto-fonts
+    noto-fonts-color-emoji
   ];
 
   # ==================================================
-  # SCX SCHEDULER
+  # DUAL BOOT: `winboot` reboots straight into Windows once
   # ==================================================
-  systemd.services.scx = {
-    enable    = true;
-    wantedBy  = [ "multi-user.target" ];
-    serviceConfig = {
-      ExecStart = "${pkgs.scx.full}/bin/scx_lavd --autopower";
-      Restart   = "on-failure";
-    };
-  };
+  environment.systemPackages = lib.optionals hostConfig.dualBoot [
+    pkgs.efibootmgr
+    (pkgs.writeShellApplication {
+      name = "winboot";
+      runtimeInputs = with pkgs; [
+        efibootmgr
+        gnugrep
+      ];
+      text = ''
+        bootnum=$(efibootmgr | grep -i "Windows Boot Manager" | grep -oP '^Boot\K[0-9A-Fa-f]{4}' | head -n1 || true)
+        if [ -z "$bootnum" ]; then
+          echo "Error: Windows Boot Manager not found" >&2
+          exit 1
+        fi
+        /run/wrappers/bin/pkexec efibootmgr --bootnext "$bootnum" >/dev/null
+        systemctl reboot
+      '';
+    })
+  ];
 }

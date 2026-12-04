@@ -1,89 +1,35 @@
-{ config, pkgs, lib, hostConfig, ... }:
+{ ... }:
 
-let
-  isNvidia = hostConfig.gpu == "nvidia";
-in
 {
-  # =========================================================
-  # POWER PROFILES DAEMON
-  # =========================================================
-  services.power-profiles-daemon.enable = true;
-
-  # =========================================================
-  # NVIDIA
-  # =========================================================
-  systemd.services.nvidia-profile-sync = lib.mkIf isNvidia {
-    description = "Sync powermizer with power-profiles-daemon";
-    wantedBy    = [ "graphical.target" ];
-    after       = [ "power-profiles-daemon.service" ];
-    serviceConfig = {
-      Type    = "simple";
-      Restart = "on-failure";
-      User    = "root";
-    };
-
-    script = ''
-      apply() {
-        case "$1" in
-          performance) MODE=1 ;;
-          balanced)    MODE=0 ;;
-          power-saver) MODE=2 ;;
-          *)           MODE=0 ;;
-        esac
-        ${pkgs.glib}/bin/gdbus call \
-          --system \
-          --dest net.hadess.PowerProfiles \
-          --object-path /net/hadess/PowerProfiles \
-          --method org.freedesktop.DBus.Properties.Get \
-          net.hadess.PowerProfiles ActiveProfile > /dev/null 2>&1 || true
-        echo $MODE > /sys/bus/pci/devices/0000:01:00.0/power/control 2>/dev/null || true
-      }
-
-      CURRENT=$(${pkgs.glib}/bin/gdbus call \
-        --system \
-        --dest net.hadess.PowerProfiles \
-        --object-path /net/hadess/PowerProfiles \
-        --method org.freedesktop.DBus.Properties.Get \
-          net.hadess.PowerProfiles ActiveProfile 2>/dev/null \
-        | grep -oP "(?<=')[^']+(?=')" || echo "balanced")
-      apply "$CURRENT"
-
-      ${pkgs.glib}/bin/gdbus monitor \
-        --system \
-        --dest net.hadess.PowerProfiles \
-        --object-path /net/hadess/PowerProfiles \
-      | while IFS= read -r line; do
-          PROFILE=$(echo "$line" \
-            | grep -oP "'ActiveProfile'.*?'\K[^']+(?=')" || true)
-          [[ -n "$PROFILE" ]] && apply "$PROFILE"
-        done
-    '';
-  };
-
-  # =========================================================
-  # GAMEMODE
-  # =========================================================
-  programs.gamemode = {
+  # sched_ext scheduler: scx_lavd, switched automatically by power profile.
+  # Change it at runtime with `scxctl`.
+  services.scx-loader = {
     enable = true;
-    settings = {
-      general = {
-        renice              = 10;
-        ioprio              = 0;
-        inhibit_screensaver = 1;
-        softrealtime        = "auto";
-      };
+    config = {
+      default_sched = "scx_lavd";
+      default_mode = "Auto";
     };
   };
-  
-  services.irqbalance.enable = true;
 
-  # =========================================================
-  # SYSCTL
-  # =========================================================
+  # Esync / large games want many open files.
+  systemd.settings.Manager.DefaultLimitNOFILE = "1048576";
+
   boot.kernel.sysctl = {
-    "fs.pipe-max-size"      = 8388608;
-    "net.core.rmem_max"     = 16777216;
-    "net.core.wmem_max"     = 16777216;
+    # Network
+    "net.core.default_qdisc" = "fq";
+    "net.ipv4.tcp_congestion_control" = "bbr";
     "net.ipv4.tcp_fastopen" = 3;
+    "net.core.rmem_max" = 16777216;
+    "net.core.wmem_max" = 16777216;
+
+    # Memory: tuned for zram (swap in RAM is cheap, so swap earlier).
+    "vm.swappiness" = 180;
+    "vm.page-cluster" = 0;
+    "vm.watermark_boost_factor" = 0;
+    "vm.watermark_scale_factor" = 125;
+    "vm.vfs_cache_pressure" = 50;
+
+    "fs.pipe-max-size" = 8388608;
+    "kernel.nmi_watchdog" = 0;
   };
 }
