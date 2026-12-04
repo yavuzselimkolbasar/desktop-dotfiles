@@ -1,73 +1,83 @@
-{ config, pkgs, lib, hostConfig, ... }:
+{ lib, hostConfig, ... }:
 
 {
-  # ==================================================
-  # NETWORKING
-  # ==================================================
-  networking = {
-    hostName              = hostConfig.hostname;
-    networkmanager.enable = true;
-  };
+  assertions = [
+    {
+      assertion = lib.elem hostConfig.cpu [ "intel" "amd" ];
+      message = "hostConfig.cpu must be \"intel\" or \"amd\".";
+    }
+    {
+      assertion = lib.elem hostConfig.gpu [ "intel" "amd" "nvidia" ];
+      message = "hostConfig.gpu must be \"intel\", \"amd\" or \"nvidia\".";
+    }
+    {
+      assertion = hostConfig.useDisko -> hostConfig.disk != null;
+      message = "hostConfig.disk must be set when useDisko = true.";
+    }
+  ];
 
   # ==================================================
-  # TIME & LOCALE
+  # TIME, LOCALE, KEYBOARD
   # ==================================================
   time.timeZone = hostConfig.timezone;
 
   i18n = {
-    defaultLocale       = hostConfig.locale;
+    defaultLocale = hostConfig.locale;
     extraLocaleSettings = {
-      LC_ADDRESS        = hostConfig.locale;
-      LC_IDENTIFICATION = hostConfig.locale;
-      LC_MEASUREMENT    = "en_GB.UTF-8";
-      LC_MONETARY       = hostConfig.locale;
-      LC_NAME           = hostConfig.locale;
-      LC_NUMERIC        = hostConfig.locale;
-      LC_PAPER          = hostConfig.locale;
-      LC_TELEPHONE      = hostConfig.locale;
-      LC_TIME           = "en_GB.UTF-8";
+      LC_MEASUREMENT = "en_GB.UTF-8";
+      LC_TIME = "en_GB.UTF-8";
     };
   };
 
-  # ==================================================
-  # KEYBOARD
-  # ==================================================
   services.xserver.xkb = {
-    layout  = "us";
-    variant = "";
+    layout = hostConfig.keyboard;
+    variant = hostConfig.keyboardVariant;
   };
+  console.useXkbConfig = true;
 
   # ==================================================
-  # USER
+  # USERS
   # ==================================================
   users.users.${hostConfig.username} = {
     isNormalUser = true;
-    description  = hostConfig.fullName;
-    extraGroups  = [ "audio" "gamemode" "networkmanager" "wheel" ];
-    packages     = with pkgs; [ flatpak sbctl ];
+    description = hostConfig.fullName;
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+      "gamemode"
+    ];
   };
 
-  # ==================================================
-  # INPUT DEVICES
-  # ==================================================
-  services.libinput = {
-    enable                  = true;
-    mouse.scrollMethod      = "button";
-    mouse.scrollButton      = 274;
-    mouse.additionalOptions = ''Option "ScrollButtonLock" "true"'';
-  };
+  # No root password: use sudo from the admin account.
+  users.users.root.hashedPassword = "!";
 
   # ==================================================
   # NIX
   # ==================================================
   nixpkgs.config.allowUnfree = true;
-  nix.settings = {
-    experimental-features = [ "nix-command" "flakes" ];
-    auto-optimise-store   = true;
+
+  nix = {
+    channel.enable = false; # flakes only
+    settings = {
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+      allowed-users = [ "@wheel" ];
+      trusted-users = [ "root" ];
+    };
+    optimise.automatic = true;
   };
 
-  # ==================================================
-  # STATE VERSION
-  # ==================================================
-  system.stateVersion = "25.11";
+  # nh: nicer rebuilds (`nh os switch`) and automatic garbage collection.
+  programs.nh = {
+    enable = true;
+    flake = "/etc/nixos";
+    clean = {
+      enable = true;
+      extraArgs = "--keep-since 7d --keep 5";
+    };
+  };
+
+  system.stateVersion = hostConfig.stateVersion;
 }

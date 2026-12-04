@@ -1,4 +1,4 @@
-{ pkgs, hostConfig, ... }:
+{ pkgs, ... }:
 {
   # ============================================================
   # Packages
@@ -15,26 +15,21 @@
     gnome-console
     marble-shell-theme
     bibata-cursors
-    #-------- 
-     
-     
-    #---- Gaming --
-    wine
+    adw-gtk3
+    colloid-icon-theme
+    #--------
+
+    #---- Gaming -- (Steam, Proton-GE, gamescope: modules/gaming.nix)
+    wineWow64Packages.stable
     winetricks
-    steam
     steam-rom-manager
     bottles
-    steam-run
-    freetype
-    bubblewrap
     #-------------
-    
+
     #--- CLI --
     wget
     git
     fastfetch
-    libgda6
-    gsound
     #---------
 
 
@@ -65,6 +60,10 @@
   # ============================================================
   services.flatpak = {
     enable = true;
+    update.auto = {
+      enable = true;
+      onCalendar = "weekly";
+    };
 
     remotes = [{
       name     = "flathub";
