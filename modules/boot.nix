@@ -31,13 +31,8 @@
   environment.systemPackages = lib.optionals hostConfig.secureBoot [ pkgs.sbctl ];
 
   # ==================================================
-  # INITRD & SPLASH
+  # SPLASH (the initrd is systemd-based by default now)
   # ==================================================
-  boot.initrd = {
-    systemd.enable = true;
-    verbose = false;
-  };
-
   boot.plymouth.enable = true;
   boot.consoleLogLevel = 3;
   boot.kernelParams = [
