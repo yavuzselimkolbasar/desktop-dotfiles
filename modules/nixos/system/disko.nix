@@ -1,0 +1,74 @@
+# Declarative disk layout. The installer uses it to partition the disk and
+# NixOS uses it to generate fileSystems and the LUKS unlock settings.
+#
+#   GPT
+#   ├─ ESP   1 GiB  vfat   /boot
+#   └─ root  rest   LUKS2 (optional) → btrfs
+#                    ├─ @      /
+#                    ├─ @home  /home
+#                    ├─ @nix   /nix
+#                    └─ @log   /var/log
+{ config, lib, ... }:
+
+let
+  cfg = config.dotfiles.disk;
+
+  subvolume = mountpoint: {
+    inherit mountpoint;
+    mountOptions = [
+      "compress=zstd"
+      "noatime"
+    ];
+  };
+
+  btrfs = {
+    type = "btrfs";
+    extraArgs = [
+      "-f"
+      "-L"
+      "nixos"
+    ];
+    subvolumes = {
+      "@" = subvolume "/";
+      "@home" = subvolume "/home";
+      "@nix" = subvolume "/nix";
+      "@log" = subvolume "/var/log";
+    };
+  };
+
+  luks = {
+    type = "luks";
+    name = "cryptroot";
+    passwordFile = "/tmp/disk-password"; # read only while the installer formats
+    settings.allowDiscards = true;
+    content = btrfs;
+  };
+in
+lib.mkIf (cfg.device != null) {
+  disko.devices.disk.main = {
+    type = "disk";
+    inherit (cfg) device;
+    content = {
+      type = "gpt";
+      partitions = {
+        ESP = {
+          size = "1G";
+          type = "EF00";
+          content = {
+            type = "filesystem";
+            format = "vfat";
+            mountpoint = "/boot";
+            mountOptions = [
+              "fmask=0077"
+              "dmask=0077"
+            ];
+          };
+        };
+        root = {
+          size = "100%";
+          content = if cfg.encrypt then luks else btrfs;
+        };
+      };
+    };
+  };
+}

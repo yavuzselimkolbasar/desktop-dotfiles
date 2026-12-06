@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+    extra-substituters = https://cache.lantian.pub/lantian
+    extra-trusted-public-keys = lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=
+
+jobs:
+  # Fast (a few minutes): evaluates every machine, lints scripts, renders docs.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+
+      - name: Lock flake inputs
+        run: |
+          nix flake lock
+          git add flake.lock
+
+      - name: Flake checks
+        run: nix flake check -L
+
+      - name: Render option docs
+        run: |
+          nix build .#docs
+          mkdir -p docs
+          install -m 644 result docs/options.md
+
+      - name: Commit flake.lock and docs
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
+        run: |
+          git add flake.lock docs/options.md
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update flake.lock and option docs"
+            git push
+          fi
+
+  # Slow: builds the installer ISO.
+  iso:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref || '' }} # pick up the lock committed above
+
+      - uses: cachix/install-nix-action@v31
+
+      - name: Build ISO
+        run: |
+          nix flake lock
+          git add flake.lock
+          nix build .#iso -L
+          mkdir -p out
+          cp -L result/iso/*.iso out/
+          cd out && sha256sum *.iso > SHA256SUMS && ls -lh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nixos-installer-iso
+          path: out/
+          retention-days: 14
+          compression-level: 0
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*

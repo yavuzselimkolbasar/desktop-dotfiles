@@ -21,9 +21,8 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
 
-    # Do NOT make this follow our nixpkgs: the `pinned` overlay relies on its
-    # own nixpkgs so the kernel comes from the binary cache instead of being
-    # compiled locally.
+    # Not following our nixpkgs on purpose: its `pinned` overlay must use its
+    # own nixpkgs so the kernel comes from the binary cache.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
   };
 
@@ -33,25 +32,12 @@
       inherit (nixpkgs) lib;
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-
-      # Every directory in ./hosts is a machine. The directory name is the hostname.
-      hostNames = lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts));
-
-      mkHost =
-        name:
-        let
-          hostConfig = import ./lib/host-defaults.nix // import ./hosts/${name}/vars.nix // { hostname = name; };
-        in
-        lib.nixosSystem {
-          specialArgs = { inherit inputs hostConfig; };
-          modules = [
-            ./modules
-            ./hosts/${name}
-          ];
-        };
+      dots = import ./lib { inherit self inputs; };
+      iso = self.nixosConfigurations.installer.config.system.build.isoImage;
     in
     {
-      nixosConfigurations = lib.genAttrs hostNames mkHost // {
+      # Machines (one per folder in ./hosts) + the installer ISO system.
+      nixosConfigurations = dots.hosts // {
         installer = lib.nixosSystem {
           specialArgs = { inherit inputs self; };
           modules = [ ./installer/iso.nix ];
@@ -59,10 +45,37 @@
       };
 
       packages.${system} = {
-        iso = self.nixosConfigurations.installer.config.system.build.isoImage;
-        default = self.packages.${system}.iso;
+        inherit iso;
+        default = iso;
+        docs = dots.optionsDoc pkgs; # nix build .#docs
       };
 
-      formatter.${system} = pkgs.nixfmt;
+      # nix run .#vm — boot the installer ISO in a local QEMU VM (Linux only).
+      apps.${system}.vm = {
+        type = "app";
+        program = lib.getExe (pkgs.callPackage ./installer/vm.nix { inherit iso; });
+        meta.description = "Boot the installer ISO in a QEMU VM";
+      };
+
+      # nix flake check — fast: evaluates every machine, lints the shell scripts.
+      checks.${system} = lib.mapAttrs' (name: host: lib.nameValuePair "host-${name}" (dots.evalCheck pkgs name host)) dots.hosts // {
+        shellcheck = pkgs.runCommand "shellcheck" { nativeBuildInputs = [ pkgs.shellcheck ]; } ''
+          shellcheck --shell=bash ${./installer/install.sh} ${./modules/nixos/tools/dots.sh}
+          touch $out
+        '';
+      };
+
+      # nix develop — everything needed to work on this repo.
+      devShells.${system}.default = pkgs.mkShell {
+        packages = with pkgs; [
+          nixfmt-tree
+          nil
+          shellcheck
+          nh
+          git
+        ];
+      };
+
+      formatter.${system} = pkgs.nixfmt-tree; # nix fmt
     };
 }

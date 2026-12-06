@@ -263,7 +263,7 @@ ${bold}Summary${reset}
   Locale        $locale
   DNS           ${nextdns:-Quad9}
   Detected      CPU $cpu, GPU $gpu$([ "$gpu" = nvidia ] && echo " (open modules: $nvidia_open)"), kernel $kernel
-  Windows       $([ "$dual_boot" = true ] && echo "found, 'winboot' command enabled" || echo "not found")
+  Windows       $([ "$dual_boot" = true ] && echo "found, 'dots windows' enabled" || echo "not found")
 
 ${red}${bold}ALL DATA ON $disk_dev WILL BE DESTROYED.${reset}
 EOF
@@ -283,42 +283,54 @@ chmod -R u+w "$WORK"
 host_dir="$WORK/hosts/$hostname"
 mkdir -p "$host_dir"
 
-cat >"$host_dir/vars.nix" <<EOF
-# Written by the installer. Change values here, then run: sudo nixos-rebuild switch
+cat >"$host_dir/default.nix" <<EOF
+# Settings for this machine, written by the installer.
+# Change something, then run: dots switch   (all options: docs/options.md)
 {
-  username = "$username";
-  fullName = "$fullname";
+  imports = [ ./hardware.nix ];
 
-  timezone = "$timezone";
-  locale = "$locale";
-  keyboard = "$keyboard";
-  keyboardVariant = "$keyboard_variant";
+  dotfiles = {
+    user = {
+      name = "$username";
+      fullName = "$fullname";
+    };
 
-  cpu = "$cpu";
-  gpu = "$gpu";
-  nvidiaOpen = $nvidia_open;
+    locale = {
+      timezone = "$timezone";
+      language = "$locale";
+      keyboard = {
+        layout = "$keyboard";
+        variant = "$keyboard_variant";
+      };
+    };
 
-  kernel = "$kernel";
+    hardware = {
+      cpu = "$cpu";
+      gpu = "$gpu";
+      nvidiaOpen = $nvidia_open;
+    };
 
-  disk = "$disk_path";
-  encrypt = $encrypt;
-  secureBoot = $secure_boot;
-  dualBoot = $dual_boot;
+    kernel = "$kernel";
 
-  nextdnsProfile = $nextdns_nix;
+    disk = {
+      device = "$disk_path";
+      encrypt = $encrypt;
+    };
 
-  stateVersion = "$state_version";
+    boot = {
+      secureBoot = $secure_boot;
+      windows = $dual_boot;
+    };
+
+    network.nextdnsProfile = $nextdns_nix;
+  };
+
+  # The NixOS release this machine was installed with. Never change it.
+  system.stateVersion = "$state_version";
 }
 EOF
 
-cat >"$host_dir/default.nix" <<'EOF'
-# Machine-specific settings go here.
-{
-  imports = [ ./hardware-configuration.nix ];
-}
-EOF
-
-nixos-generate-config --no-filesystems --show-hardware-config >"$host_dir/hardware-configuration.nix"
+nixos-generate-config --no-filesystems --show-hardware-config >"$host_dir/hardware.nix"
 
 git -C "$WORK" init -q -b main
 git -C "$WORK" add -A
@@ -366,6 +378,7 @@ $([ "$encrypt" = true ] && echo " - You'll be asked for the disk passphrase at e
 $([ "$secure_boot" = true ] && echo " - Secure Boot: put the firmware in 'Setup Mode' (clear/reset keys), boot NixOS twice,
    then turn Secure Boot on. Keys are created and enrolled automatically.")
  - Your configuration lives in /etc/nixos (a git repo).
+ - After logging in, run 'dots doctor' to check the system and 'dots help' for more.
 
 EOF
 read -r -p "Press Enter to reboot..." _
