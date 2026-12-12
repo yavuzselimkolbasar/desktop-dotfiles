@@ -2,7 +2,93 @@
 
 Set these in `hosts/<hostname>/default.nix`. Generated from `modules/nixos/options.nix`.
 
+## dotfiles\.backup\.offline\.enable
+
+Whether to enable encrypted offline backups with restic\. Plug in a drive labelled
+` DOTS-BACKUP ` (` dots backup prepare `) and the backup runs by itself;
+the drive is not mounted at any other time
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.backup\.offline\.extraPaths
+
+
+
+Paths to back up in addition to /home, /etc/nixos and the Secure Boot keys\.
+
+
+
+*Type:*
+list of string
+
+
+
+*Default:*
+
+```nix
+[ ]
+```
+
+
+
+*Example:*
+
+```nix
+[
+  "/mnt/games/saves"
+]
+```
+
+
+
+## dotfiles\.backup\.snapshots
+
+
+
+Btrfs snapshots with snapper: ` /home ` every hour, ` / ` every day\.
+Snapshots are read-only, so ransomware running as your user cannot
+change them\. Browse them in ` /home/.snapshots `\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+config.dotfiles.disk.device != null
+```
+
+
+
 ## dotfiles\.boot\.secureBoot
+
+
 
 Whether to enable Secure Boot with lanzaboote (keys are generated and enrolled automatically)\.
 
@@ -454,6 +540,272 @@ null
 
 ```nix
 "abc123"
+```
+
+
+
+## dotfiles\.security\.antivirus\.enable
+
+
+
+Whether to enable ClamAV with daily signature updates and a weekly full scan (uses about 1\.5 GB of RAM)\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.security\.antivirus\.realtime
+
+
+
+Whether to enable real-time protection: files in the folders below are scanned when
+opened, and infected ones are blocked and moved to quarantine
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.security\.antivirus\.realtimeFolders
+
+
+
+Folders in the user’s home scanned on access\. Large game folders here would slow loading\.
+
+
+
+*Type:*
+list of string
+
+
+
+*Default:*
+
+```nix
+[
+  "Downloads"
+  "Desktop"
+  "Documents"
+]
+```
+
+
+
+## dotfiles\.security\.appFirewall
+
+
+
+Whether to enable OpenSnitch: asks before any program connects to the internet for the
+first time\. System services are allowed; your answers are remembered
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.security\.apparmor
+
+
+
+Whether to enable the AppArmor security module and its profiles\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.security\.honeypots
+
+
+
+Whether to enable credential honeypots: fake cloud keys, SSH key, crypto wallet and git
+token where info-stealers look first\. A program that opens one is
+paused at once and you are alerted
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.security\.intrusionDetection
+
+
+
+Whether to enable Falco: watches system calls for suspicious behaviour (eBPF)\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.security\.ransomwareTraps
+
+
+
+Whether to enable hidden decoy files in the home folders\. A program that modifies,
+renames or deletes one is paused at once and you are alerted
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.security\.sandboxFlatpaks
+
+
+
+Whether to enable stricter Flatpak sandboxes: no app gets the whole home folder unless granted\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
 ```
 
 
