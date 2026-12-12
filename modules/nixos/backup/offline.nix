@@ -80,11 +80,9 @@ lib.mkIf cfg.enable {
 
   systemd.services.restic-backups-offline = {
     path = [ pkgs.util-linux ];
-    unitConfig = {
-      ConditionPathExists = device;
-      BindsTo = deviceUnit; # unplugging stops the backup
-      After = deviceUnit;
-    };
+    unitConfig.ConditionPathExists = device;
+    bindsTo = [ deviceUnit ]; # unplugging stops the backup
+    after = [ deviceUnit ];
   };
 
   # Start the backup when the drive appears, and keep GNOME from mounting it.
