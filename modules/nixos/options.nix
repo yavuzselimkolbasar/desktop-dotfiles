@@ -2,7 +2,7 @@
 # A host sets them in hosts/<name>/default.nix under `dotfiles = { ... };`.
 # Wrong values (e.g. gpu = "nvdia") fail with a clear error at build time.
 # `nix build .#docs` renders this file as a reference page.
-{ lib, ... }:
+{ config, lib, ... }:
 
 let
   inherit (lib) mkOption mkEnableOption types;
@@ -131,6 +131,64 @@ in
       gaming = enabledByDefault "Steam, Proton-GE, gamescope and gamemode";
       hardening = enabledByDefault "kernel and network hardening";
       autoUpgrade = enabledByDefault "the weekly automatic update (applied on the next reboot)";
+    };
+
+    # Every layer reports to the same place: a desktop notification plus
+    # `journalctl -t dots-alert`, summarised by `dots security`.
+    security = {
+      antivirus = {
+        enable = enabledByDefault "ClamAV with daily signature updates and a weekly full scan (uses about 1.5 GB of RAM)";
+        realtime = enabledByDefault ''
+          real-time protection: files in the folders below are scanned when
+          opened, and infected ones are blocked and moved to quarantine
+        '';
+        realtimeFolders = mkOption {
+          type = types.listOf types.str;
+          default = [
+            "Downloads"
+            "Desktop"
+            "Documents"
+          ];
+          description = "Folders in the user's home scanned on access. Large game folders here would slow loading.";
+        };
+      };
+      appFirewall = enabledByDefault ''
+        OpenSnitch: asks before any program connects to the internet for the
+        first time. System services are allowed; your answers are remembered
+      '';
+      intrusionDetection = enabledByDefault "Falco: watches system calls for suspicious behaviour (eBPF)";
+      ransomwareTraps = enabledByDefault ''
+        hidden decoy files in the home folders. A program that modifies,
+        renames or deletes one is paused at once and you are alerted
+      '';
+      apparmor = enabledByDefault "the AppArmor security module and its profiles";
+      sandboxFlatpaks = enabledByDefault "stricter Flatpak sandboxes: no app gets the whole home folder unless granted";
+    };
+
+    backup = {
+      snapshots = mkOption {
+        type = types.bool;
+        default = config.dotfiles.disk.device != null;
+        defaultText = lib.literalExpression "config.dotfiles.disk.device != null";
+        description = ''
+          Btrfs snapshots with snapper: `/home` every hour, `/` every day.
+          Snapshots are read-only, so ransomware running as your user cannot
+          change them. Browse them in `/home/.snapshots`.
+        '';
+      };
+      offline = {
+        enable = enabledByDefault ''
+          encrypted offline backups with restic. Plug in a drive labelled
+          `DOTS-BACKUP` (`dots backup prepare`) and the backup runs by itself;
+          the drive is not mounted at any other time
+        '';
+        extraPaths = mkOption {
+          type = types.listOf types.str;
+          default = [ ];
+          example = [ "/mnt/games/saves" ];
+          description = "Paths to back up in addition to /home, /etc/nixos and the Secure Boot keys.";
+        };
+      };
     };
   };
 }

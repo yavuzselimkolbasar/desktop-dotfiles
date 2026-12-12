@@ -1,0 +1,69 @@
+# dots-alert-watch UNIT...
+# Follows the journal of the given units and turns Falco alerts and ClamAV
+# detections into dots-alert notifications. When a ransomware trap fires, the
+# process that touched the decoy file is paused (SIGSTOP) before anything else.
+# TRAP_RULE is set by the wrapper in alerts.nix.
+
+declare -A last_sent
+cooldown=1800 # same alert at most every 30 minutes
+
+# Returns 0 (true) if this alert was already sent recently.
+throttled() {
+  local key=$1 now
+  now=$(date +%s)
+  if [ -n "${last_sent[$key]:-}" ] && [ $((now - last_sent[$key])) -lt "$cooldown" ]; then
+    return 0
+  fi
+  last_sent[$key]=$now
+  return 1
+}
+
+handle_falco() {
+  local msg=$1 rule priority output pid name
+  [[ $msg == '{'* ]] || return 0 # startup and log lines, not alerts
+  rule=$(jq -r '.rule // empty' <<<"$msg" 2>/dev/null) || return 0
+  [ -n "$rule" ] || return 0
+  priority=$(jq -r '.priority // "Warning"' <<<"$msg")
+  output=$(jq -r '.output // ""' <<<"$msg")
+
+  if [ "$rule" = "$TRAP_RULE" ]; then
+    pid=$(jq -r '.output_fields["proc.pid"] // empty' <<<"$msg")
+    name=$(jq -r '.output_fields["proc.name"] // "unknown"' <<<"$msg")
+    if [[ $pid =~ ^[0-9]+$ ]] && [ "$pid" -gt 1 ] && kill -STOP "$pid" 2>/dev/null; then
+      dots-alert critical "Possible ransomware paused" \
+        "'$name' (PID $pid) changed a decoy file and was paused. If you trust it: sudo kill -CONT $pid. Otherwise: sudo kill -KILL $pid"
+    elif ! throttled trap; then
+      dots-alert critical "Decoy file changed" "$output"
+    fi
+    return 0
+  fi
+
+  throttled "falco:$rule" && return 0
+  case $priority in
+    Emergency | Alert | Critical | Error) dots-alert critical "Suspicious activity: $rule" "$output" ;;
+    *) dots-alert normal "Suspicious activity: $rule" "$output" ;;
+  esac
+}
+
+handle_clamav() {
+  local unit=$1 msg=$2
+  [[ $msg == *" FOUND"* ]] || return 0
+  throttled "clamav:$msg" && return 0
+  if [ "$unit" = clamav-clamonacc.service ]; then
+    dots-alert critical "Malware blocked" "$msg. The file was moved to quarantine (see: dots security)."
+  else
+    dots-alert critical "Malware found by the weekly scan" "$msg. Delete it, or check it at virustotal.com."
+  fi
+}
+
+args=()
+for unit in "$@"; do args+=(--unit="$unit"); done
+
+journalctl --follow --lines=0 --output=json "${args[@]}" | while IFS= read -r entry; do
+  unit=$(jq -r '._SYSTEMD_UNIT // ""' <<<"$entry" 2>/dev/null) || continue
+  msg=$(jq -r 'if (.MESSAGE | type) == "string" then .MESSAGE else "" end' <<<"$entry" 2>/dev/null) || continue
+  case $unit in
+    falco.service) handle_falco "$msg" ;;
+    clamav-*.service | clamdscan.service) handle_clamav "$unit" "$msg" ;;
+  esac
+done

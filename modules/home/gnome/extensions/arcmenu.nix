@@ -1,12 +1,14 @@
 # Start menu (opens with the Super key).
-{ lib, pkgs, ... }:
+{ lib, ... }:
 
 let
+  inherit (lib.hm.gvariant) mkDictionaryEntry mkVariant;
+
   pinnedApps = [
     "org.gnome.Nautilus.desktop"
     "org.gnome.Console.desktop"
     "com.github.tchx84.Flatseal.desktop"
-    "termius-app.desktop"
+    "com.termius.Termius.desktop"
     "com.vscodium.codium.desktop"
     "io.ente.auth.desktop"
     "com.bitwarden.desktop.desktop"
@@ -18,26 +20,12 @@ let
     "com.obsproject.Studio.desktop"
   ];
 
-  # pinned-apps is an `aa{sv}` value, which Home Manager's dconf module cannot
-  # express, so it is written with `dconf write` at login instead.
-  pinnedAppsGVariant = "[${lib.concatMapStringsSep ", " (id: "{'id': <'${id}'>}") pinnedApps}]";
+  # pinned-apps is an `aa{sv}` value: one { id = <desktop file> } dict per app.
+  pinnedAppsGVariant = map (id: [ (mkDictionaryEntry [ "id" (mkVariant id) ]) ]) pinnedApps;
 in
 {
-  systemd.user.services.arcmenu-pinned-apps = {
-    Unit = {
-      Description = "Set ArcMenu pinned apps";
-      After = [ "graphical-session.target" ];
-      PartOf = [ "graphical-session.target" ];
-    };
-    Service = {
-      Type = "oneshot";
-      ExecStartPre = "${pkgs.coreutils}/bin/sleep 5"; # let the extension load first
-      ExecStart = "${lib.getExe pkgs.dconf} write /org/gnome/shell/extensions/arcmenu/pinned-apps \"${pinnedAppsGVariant}\"";
-    };
-    Install.WantedBy = [ "graphical-session.target" ];
-  };
-
   dconf.settings."org/gnome/shell/extensions/arcmenu" = {
+    pinned-apps = pinnedAppsGVariant;
     menu-layout = "AZ";
     force-menu-location = "BottomCentered";
     position-in-panel = "Left";

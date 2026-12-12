@@ -11,6 +11,7 @@ let
       util-linux
       systemd
       efibootmgr
+      e2fsprogs
       nh
     ];
     runtimeEnv = {

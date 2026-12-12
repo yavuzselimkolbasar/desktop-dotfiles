@@ -34,6 +34,22 @@
 
     network.nextdnsProfile = null; # Quad9
 
+    security = {
+      antivirus = {
+        enable = true;
+        realtime = true; # scan Downloads, Desktop, Documents when opened
+      };
+      appFirewall = true; # OpenSnitch: ask before programs go online
+      intrusionDetection = true; # Falco
+      ransomwareTraps = true;
+      apparmor = true;
+      sandboxFlatpaks = true;
+    };
+
+    backup = {
+      snapshots = true; # hourly btrfs snapshots of /home
+      offline.enable = true; # restic to a USB drive labelled DOTS-BACKUP
+    };
     features = {
       gaming = true;
       hardening = true;

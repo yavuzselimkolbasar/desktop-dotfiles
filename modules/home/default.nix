@@ -6,6 +6,7 @@
   imports = [
     ./apps # nix packages, flatpaks, mangohud
     ./gnome # shell, appearance, keybindings, extensions
+    ./security.nix # OpenSnitch prompts
   ];
 
   home.username = osConfig.dotfiles.user.name;

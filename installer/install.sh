@@ -264,6 +264,8 @@ ${bold}Summary${reset}
   DNS           ${nextdns:-Quad9}
   Detected      CPU $cpu, GPU $gpu$([ "$gpu" = nvidia ] && echo " (open modules: $nvidia_open)"), kernel $kernel
   Windows       $([ "$dual_boot" = true ] && echo "found, 'dots windows' enabled" || echo "not found")
+  Security      antivirus (real-time), app firewall, Falco, ransomware traps, AppArmor
+  Backups       hourly snapshots; offline backup to a USB drive labelled DOTS-BACKUP
 
 ${red}${bold}ALL DATA ON $disk_dev WILL BE DESTROYED.${reset}
 EOF
@@ -326,7 +328,23 @@ cat >"$host_dir/default.nix" <<EOF
     };
 
     network.nextdnsProfile = $nextdns_nix;
-  };
+
+    security = {
+      antivirus = {
+        enable = true;
+        realtime = true; # scan Downloads, Desktop, Documents when opened
+      };
+      appFirewall = true; # OpenSnitch: ask before programs go online
+      intrusionDetection = true; # Falco
+      ransomwareTraps = true;
+      apparmor = true;
+      sandboxFlatpaks = true;
+    };
+
+    backup = {
+      snapshots = true; # hourly btrfs snapshots of /home
+      offline.enable = true; # restic to a USB drive labelled DOTS-BACKUP
+    };  };
 
   # The NixOS release this machine was installed with. Never change it.
   system.stateVersion = "$state_version";
@@ -382,6 +400,8 @@ $([ "$secure_boot" = true ] && echo " - Secure Boot: put the firmware in 'Setup 
    then turn Secure Boot on. Keys are created and enrolled automatically.")
  - Your configuration lives in /etc/nixos (a git repo).
  - After logging in, run 'dots doctor' to check the system and 'dots help' for more.
+ - Programs going online for the first time will ask for permission (OpenSnitch).
+   Allow the ones you trust; your answers are remembered.
 
 EOF
 read -r -p "Press Enter to reboot..." _

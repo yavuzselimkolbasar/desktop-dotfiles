@@ -18,6 +18,37 @@ lib.mkIf config.dotfiles.features.hardening {
     "randomize_kstack_offset=on"
   ];
 
+  # Old or obscure network protocols and filesystems, a common source of kernel
+  # exploits. Nothing a desktop uses: HFS+, exFAT, NTFS, UDF and Bluetooth stay.
+  boot.blacklistedKernelModules = [
+    "dccp"
+    "sctp"
+    "rds"
+    "tipc"
+    "n-hdlc"
+    "ax25"
+    "netrom"
+    "x25"
+    "rose"
+    "decnet"
+    "econet"
+    "af_802154"
+    "ipx"
+    "appletalk"
+    "psnap"
+    "p8022"
+    "p8023"
+    "can"
+    "atm"
+    "cramfs"
+    "freevxfs"
+    "jffs2"
+    "hfs"
+  ];
+
+  # Crash dumps can hold passwords and keys from memory.
+  systemd.coredump.settings.Coredump.Storage = "none";
+
   boot.kernel.sysctl = {
     # Kernel information leaks and attack surface
     "kernel.dmesg_restrict" = 1;
@@ -27,7 +58,6 @@ lib.mkIf config.dotfiles.features.hardening {
     "net.core.bpf_jit_harden" = 2;
     "kernel.sysrq" = 0;
     "kernel.yama.ptrace_scope" = 1;
-    "kernel.kexec_load_disabled" = 1;
     "dev.tty.ldisc_autoload" = 0;
 
     # Filesystem
@@ -39,7 +69,6 @@ lib.mkIf config.dotfiles.features.hardening {
 
     # Network
     "net.ipv4.conf.all.log_martians" = 1;
-    "net.ipv4.tcp_syncookies" = 1;
     "net.ipv4.tcp_rfc1337" = 1;
     "net.ipv4.icmp_echo_ignore_broadcasts" = 1;
   }

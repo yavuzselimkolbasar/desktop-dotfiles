@@ -19,8 +19,6 @@ let
         "149.112.112.112"
         "2620:fe::9"
       ];
-
-  portRange = from: to: [ { inherit from to; } ];
 in
 {
   networking.networkmanager = {
@@ -28,6 +26,10 @@ in
     # DHCP-provided DNS servers are ignored: every lookup is encrypted.
     dns = lib.mkForce "none";
     wifi.macAddress = "stable"; # a different random MAC per network
+    ethernet.macAddress = "stable";
+    # IPv6: temporary addresses for outgoing connections, so sites can't
+    # track the device by its address.
+    settings.connection."ipv6.ip6-privacy" = 2;
   };
 
   services.resolved = {
@@ -42,10 +44,23 @@ in
     };
   };
 
+  # Inbound firewall (nftables). Everything unsolicited is dropped silently;
+  # outbound connections are checked per program by OpenSnitch
+  # (security/app-firewall.nix). Replies to your own connections, loopback and
+  # the ICMP that IPv6 needs to work are allowed by the NixOS defaults.
+  networking.nftables.enable = true;
   networking.firewall = {
     enable = true;
-    # GSConnect / KDE Connect
-    allowedTCPPortRanges = portRange 1714 1764;
-    allowedUDPPortRanges = portRange 1714 1764;
+    rejectPackets = false; # drop: scanners get no answer
+    allowPing = true;
+    pingLimit = "2/second burst 5 packets";
+    logRefusedConnections = true; # journalctl -k | grep refused
+    logReversePathDrops = true;
+
+    # GSConnect / KDE Connect, only from local networks, never the internet.
+    extraInputRules = ''
+      ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } meta l4proto { tcp, udp } th dport 1714-1764 accept
+      ip6 saddr { fe80::/10, fc00::/7 } meta l4proto { tcp, udp } th dport 1714-1764 accept
+    '';
   };
 }

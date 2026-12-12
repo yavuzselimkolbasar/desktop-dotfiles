@@ -1,4 +1,5 @@
-# Apps from nixpkgs, grouped by purpose. GNOME extensions live in ../gnome/extensions.nix.
+# Apps from nixpkgs, grouped by purpose. Network-facing apps that don't need to
+# be native go in flatpak.nix instead, where bubblewrap sandboxes them. GNOME extensions live in ../gnome/extensions.
 { lib, osConfig, pkgs, ... }:
 
 let
@@ -26,7 +27,6 @@ let
       wineWow64Packages.stable
       winetricks
       steam-rom-manager
-      bottles
     ];
 
     cli = [
@@ -39,8 +39,6 @@ let
       obs-studio
       easyeffects
       pavucontrol
-      termius
-      filezilla
     ];
   };
 in

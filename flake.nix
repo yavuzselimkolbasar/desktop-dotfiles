@@ -60,9 +60,18 @@
       # nix flake check — fast: evaluates every machine, lints the shell scripts.
       checks.${system} = lib.mapAttrs' (name: host: lib.nameValuePair "host-${name}" (dots.evalCheck pkgs name host)) dots.hosts // {
         shellcheck = pkgs.runCommand "shellcheck" { nativeBuildInputs = [ pkgs.shellcheck ]; } ''
-          shellcheck --shell=bash ${./installer/install.sh} ${./modules/nixos/tools/dots.sh}
+          shellcheck --shell=bash \
+            ${./installer/install.sh} \
+            ${./modules/nixos/tools/dots.sh} \
+            ${./modules/nixos/security/alert.sh} \
+            ${./modules/nixos/security/alert-watch.sh} \
+            ${./modules/home/flatpak-audit.sh}
           touch $out
         '';
+
+        # Builds falco.yaml, which runs `falco --validate` on every rule
+        # (including the ransomware trap): a bad rule fails here, not at install.
+        falco-rules = self.nixosConfigurations.example.config.environment.etc."falco/falco.yaml".source;
       };
 
       # nix develop — everything needed to work on this repo.

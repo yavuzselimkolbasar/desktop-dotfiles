@@ -1,5 +1,5 @@
 # Apps from Flathub, grouped by purpose. Installed in the background after login
-# and updated weekly.
+# and updated daily.
 { lib, osConfig, ... }:
 
 let
@@ -20,6 +20,8 @@ let
     development = [
       "com.vscodium.codium"
       "com.jeffser.Alpaca"
+      "com.termius.Termius"
+      "org.filezillaproject.Filezilla"
     ];
 
     media = [
@@ -40,6 +42,7 @@ let
       "org.vinegarhq.Sober"
       "net.davidotek.pupgui2"
       "io.github.Foldex.AdwSteamGtk"
+      "com.usebottles.bottles"
     ];
   };
 
@@ -57,7 +60,41 @@ in
     packages = lib.concatLists (lib.attrValues enabledGroups);
     update.auto = {
       enable = true;
-      onCalendar = "weekly";
+      onCalendar = "daily"; # browser security fixes arrive quickly
     };
+
+    # Tighter bubblewrap sandboxes: no app sees the whole home folder or host
+    # filesystem, even if it asks for it. Apps keep the specific folders they
+    # request (Downloads, Pictures, ...). Grant more per app below, or in Flatseal.
+    overrides.settings = lib.mkIf osConfig.dotfiles.security.sandboxFlatpaks (
+      {
+        global.Context.filesystems = [
+          "!home"
+          "!host"
+          "!host-os"
+          "!host-etc"
+        ];
+        global.Context.sockets = [ "!ssh-auth" ];
+        # `flatpak-spawn --host` runs anything outside the sandbox: closed by default.
+        global."Session Bus Policy"."org.freedesktop.Flatpak" = "none";
+
+        # Tools that genuinely work on arbitrary files.
+        "com.vscodium.codium" = {
+          Context.filesystems = [ "home" ];
+          "Session Bus Policy"."org.freedesktop.Flatpak" = "talk"; # integrated terminal
+        };
+        "io.github.kolunmi.Bazaar"."Session Bus Policy"."org.freedesktop.Flatpak" = "talk"; # app store
+        "org.filezillaproject.Filezilla".Context.filesystems = [ "home" ];
+        "com.termius.Termius".Context.filesystems = [ "~/.ssh:ro" ];
+      }
+      // lib.optionalAttrs osConfig.dotfiles.features.gaming (
+        lib.genAttrs [ "net.davidotek.pupgui2" "io.github.Foldex.AdwSteamGtk" "page.kramo.Cartridges" ] (_: {
+          Context.filesystems = [
+            "~/.steam"
+            "~/.local/share/Steam"
+          ];
+        })
+      )
+    );
   };
 }

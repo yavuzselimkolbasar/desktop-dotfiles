@@ -39,8 +39,9 @@ Adding a machine means adding a folder in `hosts/`. Changing how something works
 │   │   ├── system/               # boot, secure boot, kernel, disk layout, nix, users, locale
 │   │   ├── hardware/             # cpu, graphics, audio, storage, peripherals
 │   │   ├── desktop/              # GNOME, fonts, flatpak
-│   │   ├── network/              # NetworkManager, encrypted DNS, firewall
-│   │   ├── security/             # privileges (sudo-rs…), kernel hardening
+│   │   ├── network/              # NetworkManager, encrypted DNS, inbound firewall
+│   │   ├── security/             # hardening, AppArmor, ClamAV, OpenSnitch, Falco, ransomware traps, alerts
+│   │   ├── backup/               # btrfs snapshots (snapper), offline backups (restic)
 │   │   ├── performance/          # sched_ext scheduler, sysctl tuning
 │   │   ├── gaming/               # Steam, Proton-GE, gamescope, gamemode
 │   │   ├── maintenance/          # weekly automatic update
@@ -131,6 +132,10 @@ dots doctor     # checks Secure Boot, encryption, TPM, firewall, encrypted DNS, 
 | `dots doctor` | health and security report |
 | `dots clean` | delete old generations |
 | `dots windows` | reboot into Windows once (also Ctrl+Alt+W) |
+| `dots security` | state of every security layer, recent alerts, quarantine |
+| `dots scan [dir]` | scan a folder for malware |
+| `dots snapshots` | list hourly snapshots of /home |
+| `dots backup ...` | `prepare /dev/sdX`, `now`, `status`, `password`, `open`/`close` |
 
 The configuration is in `/etc/nixos`, which is a git repository. Machine settings are in `/etc/nixos/hosts/<hostname>/default.nix`, and every available setting is listed in [docs/options.md](docs/options.md).
 
@@ -143,6 +148,7 @@ The configuration is in `/etc/nixos`, which is a git repository. Machine setting
 | add a GNOME extension | the list in `modules/home/gnome/extensions/default.nix` |
 | add a keyboard shortcut | the `custom` list in `modules/home/gnome/keybindings.nix` |
 | turn off gaming or hardening | `dotfiles.features.*` in the host file |
+| turn a security layer or backup off | `dotfiles.security.*` / `dotfiles.backup.*` in the host file |
 
 ### Using this on an already-installed machine
 
@@ -166,6 +172,27 @@ sudo nixos-rebuild switch --flake .#<hostname>
 - **Hardening**: sudo-rs (wheel only), dbus-broker, locked root, kernel image protection, boot editor off, hardened sysctls, firewall
 - **Weekly auto-update** applied on the next reboot, never rebooting by itself; `nh` cleans old generations
 - **Performance**: zram with matching VM tuning, BBR + FQ, sched_ext LAVD, gamemode, MangoHud (F12)
+
+## Security
+
+Every layer is a setting under `dotfiles.security` and is on by default. Every finding ends up in the same place: a desktop notification, `journalctl -t dots-alert`, and `dots security`.
+
+| Layer | What it does | Cost |
+|---|---|---|
+| **Inbound firewall** (nftables) | drops everything unsolicited; GSConnect only from the local network; refused connections are logged | none |
+| **App firewall** (OpenSnitch) | asks the first time a program connects anywhere; denied if unanswered. System services (DNS, time, Flatpak, ClamAV updates, root) are pre-allowed by exact store path | a few dialogs in the first days |
+| **Antivirus** (ClamAV) | hourly signature updates, a weekly full scan (missed scans run at boot), runs at low CPU/IO priority | ~1.5 GB RAM |
+| **Real-time protection** (clamonacc) | files in Downloads, Desktop, Documents are scanned when opened; infected ones are blocked and moved to `/var/lib/clamav/quarantine` | slight delay opening large files there |
+| **Intrusion detection** (Falco, eBPF) | stock Falco rules for suspicious behaviour (sensitive files read, binaries run from /dev/shm, ptrace...) | low |
+| **Ransomware traps** | hidden decoy files (`~/.recovery-codes.docx`, `~/Documents/.tax-return-2025.pdf`, ...). A program that writes, renames or deletes one is **paused at once** and you're told how to resume or kill it | none; don't delete those files |
+| **AppArmor** | the kernel security module, with the profiles NixOS ships | none |
+| **App sandboxing** (bubblewrap) | desktop apps are Flatpaks; no app gets your whole home folder unless granted (VSCodium, FileZilla are). Adjust in Flatseal | an app may need a folder granted |
+| **Hardening** | sudo-rs, locked root, Secure Boot, LUKS2, hardened sysctls, obscure kernel modules blocked, no core dumps, MAC randomisation, IPv6 privacy addresses, encrypted DNS | none |
+
+## Backups
+
+- **Snapshots** (snapper, btrfs): `/home` every hour (kept: 12 hourly, 7 daily, 4 weekly, 6 monthly), `/` daily. They're read-only, so ransomware running as you can't touch them. Get a file back from `/home/.snapshots/<n>/snapshot/`. Caches, Steam games and Flatpak runtimes live in their own subvolumes and are skipped.
+- **Offline backups** (restic, encrypted): run `dots backup prepare /dev/sdX` once on a USB drive. From then on, **plugging it in starts the backup**: mount, back up, prune, check, unmount, notify. The drive is hidden from the desktop and mounted only during the backup. After the first backup, save the password from `dots backup password` in your password manager. A reminder appears when the last backup is more than a week old.
 
 ## GNOME extensions
 
