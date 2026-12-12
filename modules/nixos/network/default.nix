@@ -26,7 +26,9 @@ in
     # DHCP-provided DNS servers are ignored: every lookup is encrypted.
     dns = lib.mkForce "none";
     wifi.macAddress = "stable"; # a different random MAC per network
-    ethernet.macAddress = "stable";
+    # Ethernet keeps the real MAC: virtual switches (Hyper-V) and routers with
+    # DHCP reservations drop or ignore an unknown one, and a wired desktop is
+    # not tracked across networks anyway.
     # IPv6: temporary addresses for outgoing connections, so sites can't
     # track the device by its address.
     settings.connection."ipv6.ip6-privacy" = 2;
