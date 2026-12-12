@@ -30,6 +30,10 @@ in
 
   environment.systemPackages = lib.optional cfg.secureBoot pkgs.sbctl;
 
+  # systemd in the initrd: a faster, parallel early boot, and what TPM
+  # unlocking with systemd-cryptenroll needs (README).
+  boot.initrd.systemd.enable = true;
+
   # Quiet graphical boot; the LUKS passphrase prompt appears on the splash.
   boot.plymouth.enable = true;
   boot.consoleLogLevel = 3;

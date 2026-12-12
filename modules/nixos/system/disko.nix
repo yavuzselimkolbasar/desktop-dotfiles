@@ -16,7 +16,7 @@ let
   subvolume = mountpoint: {
     inherit mountpoint;
     mountOptions = [
-      "compress=zstd"
+      "compress=zstd:1" # fast NVMe: level 1 saves nearly as much space for far less CPU
       "noatime"
     ];
   };

@@ -171,7 +171,7 @@ sudo nixos-rebuild switch --flake .#<hostname>
 - **Encrypted DNS** for every lookup (NextDNS or Quad9); DNS servers from DHCP are ignored
 - **Hardening**: sudo-rs (wheel only), dbus-broker, locked root, kernel image protection, boot editor off, hardened sysctls, firewall
 - **Weekly auto-update** applied on the next reboot, never rebooting by itself; `nh` cleans old generations
-- **Performance**: zram with matching VM tuning, BBR + FQ, sched_ext LAVD, gamemode, MangoHud (F12)
+- **Performance**: CachyOS kernel (x86-64-v3), sched_ext LAVD (P-/E-core aware), ntsync for Wine/Proton, split-lock slowdown off, zram with matching VM tuning, BBR + FQ, gamemode, MangoHud (F12). NVIDIA: open modules, PAT, GPU video decoding, 12 GB persistent shader cache. Fast btrfs compression (zstd:1), systemd initrd, rebuilds at idle priority. Variable refresh rate: Settings → Displays
 
 ## Security
 
