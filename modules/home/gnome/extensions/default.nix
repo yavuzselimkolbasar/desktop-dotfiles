@@ -1,11 +1,43 @@
 # GNOME extensions: one list installs AND enables them (each package knows its
 # own UUID), so the two can never drift apart. Settings are in the files below.
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 let
+  # nixpkgs packages ArcMenu by hand, and that build can lag behind GNOME
+  # (69.2 is refused by GNOME 51). Build the extensions.gnome.org release for
+  # the installed GNOME instead, from nixpkgs' own list of extension releases,
+  # with the same fix nixpkgs applies so it finds the GNOME menus library.
+  arcmenu =
+    let
+      shell = lib.versions.major pkgs.gnome-shell.version;
+      entry = lib.findFirst (e: e.uuid == "arcmenu@arcmenu.com") null (
+        lib.importJSON "${pkgs.path}/pkgs/desktops/gnome/extensions/extensions.json"
+      );
+      release = entry.shell_version_map.${shell};
+      gmenuImport = "import GMenu from 'gi://GMenu';";
+      gmenuFixed = "import GIRepository from 'gi://GIRepository'; GIRepository.Repository.dup_default().prepend_search_path('${pkgs.gnome-menus}/lib/girepository-1.0'); const {default: GMenu} = await import('gi://GMenu');";
+    in
+    (pkgs.gnomeExtensions.buildShellExtension {
+      inherit (entry)
+        uuid
+        name
+        pname
+        description
+        link
+        ;
+      inherit (release) version sha256 metadata;
+    }).overrideAttrs
+      (old: {
+        postPatch = (old.postPatch or "") + ''
+          { grep -rlF "${gmenuImport}" . || true; } | while read -r f; do
+            substituteInPlace "$f" --replace-fail "${gmenuImport}" "${gmenuFixed}"
+          done
+        '';
+      });
+
   extensions = with pkgs.gnomeExtensions; [
     dash-to-panel
-    arc-menu
+    arcmenu
     user-themes
     gsconnect
     caffeine

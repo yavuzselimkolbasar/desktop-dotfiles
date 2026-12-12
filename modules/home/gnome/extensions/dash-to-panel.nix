@@ -2,10 +2,15 @@
 { lib, ... }:
 
 let
-  # Monitors by EDID id. Unknown monitors fall back to the extension's defaults.
+  # Settings are looked up by the monitor's EDID id, then by its index. The ids
+  # cover the original desktop; the indexes cover every other screen (VMs, TVs,
+  # new monitors), which would otherwise get the extension's defaults.
   monitors = [
     "GSM-309NTWG6J321"
     "LEN-URHK8GKL"
+    "0"
+    "1"
+    "2"
   ];
 
   layout = [

@@ -72,6 +72,11 @@
         # Builds falco.yaml, which runs `falco --validate` on every rule
         # (including the ransomware trap): a bad rule fails here, not at install.
         falco-rules = self.nixosConfigurations.example.config.environment.etc."falco/falco.yaml".source;
+
+        # The ArcMenu build from extensions.gnome.org (modules/home/gnome/extensions).
+        arcmenu = lib.findFirst (p: (p.extensionUuid or null) == "arcmenu@arcmenu.com") (throw "ArcMenu missing") (
+          self.nixosConfigurations.example.config.home-manager.users.user.home.packages
+        );
       };
 
       # nix develop — everything needed to work on this repo.
