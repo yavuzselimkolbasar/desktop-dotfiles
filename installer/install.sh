@@ -277,7 +277,10 @@ exec > >(tee -a "$LOG") 2>&1
 # ---------------------------------------------------------------------------
 info "Preparing configuration for '$hostname'"
 rm -rf "$WORK"
-cp -rT "$SRC" "$WORK"
+# $SRC is a symlink into the read-only Nix store: dereference it (-L) and
+# drop the store's read-only mode so the copy is writable.
+mkdir -p "$WORK"
+cp -rL --no-preserve=mode,ownership "$SRC/." "$WORK"
 chmod -R u+w "$WORK"
 
 host_dir="$WORK/hosts/$hostname"
