@@ -40,7 +40,7 @@ Adding a machine means adding a folder in `hosts/`. Changing how something works
 │   │   ├── hardware/             # cpu, graphics, audio, storage, peripherals
 │   │   ├── desktop/              # GNOME, fonts, flatpak
 │   │   ├── network/              # NetworkManager, encrypted DNS, inbound firewall
-│   │   ├── security/             # hardening, AppArmor, ClamAV, OpenSnitch, Falco, ransomware traps, alerts
+│   │   ├── security/             # hardening, AppArmor, ClamAV, OpenSnitch, Falco, ransomware traps, honeypots, alerts
 │   │   ├── backup/               # btrfs snapshots (snapper), offline backups (restic)
 │   │   ├── performance/          # sched_ext scheduler, sysctl tuning
 │   │   ├── gaming/               # Steam, Proton-GE, gamescope, gamemode
@@ -185,6 +185,7 @@ Every layer is a setting under `dotfiles.security` and is on by default. Every f
 | **Real-time protection** (clamonacc) | files in Downloads, Desktop, Documents are scanned when opened; infected ones are blocked and moved to `/var/lib/clamav/quarantine` | slight delay opening large files there |
 | **Intrusion detection** (Falco, eBPF) | stock Falco rules for suspicious behaviour (sensitive files read, binaries run from /dev/shm, ptrace...) | low |
 | **Ransomware traps** | hidden decoy files (`~/.recovery-codes.docx`, `~/Documents/.tax-return-2025.pdf`, ...). A program that writes, renames or deletes one is **paused at once** and you're told how to resume or kill it | none; don't delete those files |
+| **Credential honeypots** | fake secrets where info-stealers look first: `~/.aws/credentials`, `~/.ssh/github_deploy_key`, an Electrum wallet, `~/.git-credentials`. Different per machine, used by nothing. A program that opens one is **paused at once** | none; don't open them yourself |
 | **AppArmor** | the kernel security module, with the profiles NixOS ships | none |
 | **App sandboxing** (bubblewrap) | desktop apps are Flatpaks; no app gets your whole home folder unless granted (VSCodium, FileZilla are). Adjust in Flatseal | an app may need a folder granted |
 | **Hardening** | sudo-rs, locked root, Secure Boot, LUKS2, hardened sysctls, obscure kernel modules blocked, no core dumps, MAC randomisation, IPv6 privacy addresses, encrypted DNS | none |

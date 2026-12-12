@@ -264,7 +264,7 @@ ${bold}Summary${reset}
   DNS           ${nextdns:-Quad9}
   Detected      CPU $cpu, GPU $gpu$([ "$gpu" = nvidia ] && echo " (open modules: $nvidia_open)"), kernel $kernel
   Windows       $([ "$dual_boot" = true ] && echo "found, 'dots windows' enabled" || echo "not found")
-  Security      antivirus (real-time), app firewall, Falco, ransomware traps, AppArmor
+  Security      antivirus (real-time), app firewall, Falco, ransomware traps, honeypots, AppArmor
   Backups       hourly snapshots; offline backup to a USB drive labelled DOTS-BACKUP
 
 ${red}${bold}ALL DATA ON $disk_dev WILL BE DESTROYED.${reset}
@@ -337,6 +337,7 @@ cat >"$host_dir/default.nix" <<EOF
       appFirewall = true; # OpenSnitch: ask before programs go online
       intrusionDetection = true; # Falco
       ransomwareTraps = true;
+      honeypots = true; # fake secrets that catch info-stealers
       apparmor = true;
       sandboxFlatpaks = true;
     };

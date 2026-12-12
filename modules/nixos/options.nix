@@ -161,6 +161,11 @@ in
         hidden decoy files in the home folders. A program that modifies,
         renames or deletes one is paused at once and you are alerted
       '';
+      honeypots = enabledByDefault ''
+        credential honeypots: fake cloud keys, SSH key, crypto wallet and git
+        token where info-stealers look first. A program that opens one is
+        paused at once and you are alerted
+      '';
       apparmor = enabledByDefault "the AppArmor security module and its profiles";
       sandboxFlatpaks = enabledByDefault "stricter Flatpak sandboxes: no app gets the whole home folder unless granted";
     };

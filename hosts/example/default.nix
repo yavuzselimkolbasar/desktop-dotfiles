@@ -42,6 +42,7 @@
       appFirewall = true; # OpenSnitch: ask before programs go online
       intrusionDetection = true; # Falco
       ransomwareTraps = true;
+      honeypots = true; # fake secrets that catch info-stealers
       apparmor = true;
       sandboxFlatpaks = true;
     };

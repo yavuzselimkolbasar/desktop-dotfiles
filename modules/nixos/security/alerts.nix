@@ -25,7 +25,6 @@ let
       pkgs.jq
       config.systemd.package
     ];
-    runtimeEnv.TRAP_RULE = config.dotfiles.internal.trapRule;
     text = builtins.readFile ./alert-watch.sh;
   };
 
@@ -52,7 +51,7 @@ in
       internal = true;
       visible = false;
       default = "Ransomware trap touched";
-      description = "Name of the Falco rule that pauses the offending process.";
+      description = "Name of the ransomware-trap Falco rule.";
     };
   };
 

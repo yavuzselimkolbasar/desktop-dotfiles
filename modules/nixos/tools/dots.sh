@@ -48,7 +48,8 @@ cmd_doctor() {
   esac
   if lsblk -no TYPE | grep -qx crypt; then ok "Disk encryption" "LUKS active"; else meh "Disk encryption" "no encrypted volume"; fi
   if [ -e /dev/tpmrm0 ]; then ok "TPM" "available"; else meh "TPM" "not found"; fi
-  if systemctl is-active --quiet nftables || systemctl is-active --quiet firewall; then ok "Firewall" "inbound: active"; else bad "Firewall" "inbound: inactive"; fi  if resolvectl status 2>/dev/null | grep -q '+DNSOverTLS'; then
+  if systemctl is-active --quiet nftables || systemctl is-active --quiet firewall; then ok "Firewall" "inbound: active"; else bad "Firewall" "inbound: inactive"; fi
+  if resolvectl status 2>/dev/null | grep -q '+DNSOverTLS'; then
     ok "Encrypted DNS" "$(resolvectl status 2>/dev/null | awk -F': ' '/Current DNS Server/ {print $2; exit}')"
   else
     bad "Encrypted DNS" "DNS-over-TLS is not active"

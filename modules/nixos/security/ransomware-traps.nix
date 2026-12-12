@@ -64,6 +64,7 @@ lib.mkIf config.dotfiles.security.ransomwareTraps {
       priority = "CRITICAL";
       tags = [
         "ransomware"
+        "pause" # dots-alert-watch pauses the process
         "local"
       ];
     }

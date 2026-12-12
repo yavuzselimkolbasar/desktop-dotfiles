@@ -8,5 +8,6 @@
     ./app-firewall.nix # OpenSnitch
     ./intrusion-detection.nix # Falco
     ./ransomware-traps.nix # decoy files watched by Falco
+    ./honeypots.nix # fake credentials watched by Falco
   ];
 }

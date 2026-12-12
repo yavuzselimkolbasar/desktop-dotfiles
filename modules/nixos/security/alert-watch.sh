@@ -1,8 +1,8 @@
 # dots-alert-watch UNIT...
 # Follows the journal of the given units and turns Falco alerts and ClamAV
-# detections into dots-alert notifications. When a ransomware trap fires, the
-# process that touched the decoy file is paused (SIGSTOP) before anything else.
-# TRAP_RULE is set by the wrapper in alerts.nix.
+# detections into dots-alert notifications. When a trap fires (a Falco rule
+# tagged "pause": ransomware decoys, credential honeypots), the process that
+# touched it is paused (SIGSTOP) before anything else.
 
 declare -A last_sent
 cooldown=1800 # same alert at most every 30 minutes
@@ -26,14 +26,14 @@ handle_falco() {
   priority=$(jq -r '.priority // "Warning"' <<<"$msg")
   output=$(jq -r '.output // ""' <<<"$msg")
 
-  if [ "$rule" = "$TRAP_RULE" ]; then
+  if [ "$(jq -r '(.tags // []) | index("pause") != null' <<<"$msg")" = true ]; then
     pid=$(jq -r '.output_fields["proc.pid"] // empty' <<<"$msg")
     name=$(jq -r '.output_fields["proc.name"] // "unknown"' <<<"$msg")
     if [[ $pid =~ ^[0-9]+$ ]] && [ "$pid" -gt 1 ] && kill -STOP "$pid" 2>/dev/null; then
-      dots-alert critical "Possible ransomware paused" \
-        "'$name' (PID $pid) changed a decoy file and was paused. If you trust it: sudo kill -CONT $pid. Otherwise: sudo kill -KILL $pid"
-    elif ! throttled trap; then
-      dots-alert critical "Decoy file changed" "$output"
+      dots-alert critical "$rule: program paused" \
+        "'$name' (PID $pid) was paused. If you trust it: sudo kill -CONT $pid. Otherwise: sudo kill -KILL $pid"
+    elif ! throttled "trap:$rule"; then
+      dots-alert critical "$rule" "$output"
     fi
     return 0
   fi
