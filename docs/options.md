@@ -700,6 +700,38 @@ null
 
 
 
+## dotfiles\.network\.tailscale
+
+
+
+Whether to enable Tailscale, a private network between your devices (game streaming from
+anywhere, SSH)\. Inactive until ` sudo tailscale up --accept-dns=false `;
+no logs are sent to Tailscale
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
 ## dotfiles\.security\.antivirus\.enable
 
 
