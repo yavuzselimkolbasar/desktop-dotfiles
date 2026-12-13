@@ -42,6 +42,7 @@ let
       "net.davidotek.pupgui2"
       "io.github.Foldex.AdwSteamGtk"
       "com.usebottles.bottles"
+      "com.heroicgameslauncher.hgl" # Epic Games and GOG, with the EAC and BattlEye runtimes for Proton
     ];
   };
 
@@ -98,7 +99,7 @@ in
         "com.termius.Termius".Context.filesystems = [ "~/.ssh:ro" ];
       }
       // lib.optionalAttrs features.gaming (
-        lib.genAttrs [ "net.davidotek.pupgui2" "io.github.Foldex.AdwSteamGtk" "page.kramo.Cartridges" ] (_: {
+        lib.genAttrs [ "net.davidotek.pupgui2" "io.github.Foldex.AdwSteamGtk" "page.kramo.Cartridges" "com.heroicgameslauncher.hgl" ] (_: {
           Context.filesystems = [
             "~/.steam"
             "~/.local/share/Steam"
