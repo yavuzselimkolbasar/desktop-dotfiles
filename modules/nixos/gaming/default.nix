@@ -47,12 +47,6 @@ lib.mkIf config.dotfiles.features.gaming {
 
   programs.gamescope.enable = true;
 
-  # Launchers shipped as AppImages (Epic's own Linux launcher, ...) open with a click.
-  programs.appimage = {
-    enable = true;
-    binfmt = true;
-  };
-
   programs.gamemode = {
     enable = true;
     settings.general = {
