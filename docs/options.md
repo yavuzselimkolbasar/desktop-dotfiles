@@ -242,11 +242,104 @@ attribute set of (attribute set)
 
 
 
+## dotfiles\.features\.ai
+
+
+
+Whether to enable AI coding: Claude Code, OpenCode, Codex and Gemini CLIs, the Claude Code
+and Continue editor extensions, and Ollama for local models on the GPU
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.features\.apple
+
+
+
+Whether to enable Apple development: Swift 6 with SourceKit-LSP, xtool to build, sign and
+install iOS apps from Linux, and iPhone/iPad USB tools (needs ` development `)
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
 ## dotfiles\.features\.autoUpgrade
 
 
 
 Whether to enable the weekly automatic update (applied on the next reboot)\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.features\.development
+
+
+
+Whether to enable developer tools: VSCodium with extensions, Git and GitHub CLI, direnv,
+Nix language tools, Podman and Distrobox for other distros’ toolchains
+\.
 
 
 
@@ -305,6 +398,37 @@ true
 
 
 Whether to enable kernel and network hardening\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
+## dotfiles\.features\.roblox
+
+
+
+Whether to enable Roblox development: Studio (through Vinegar), Rojo, Wally, Luau LSP,
+StyLua, Selene, Lune and darklua (needs ` development `)
+\.
 
 
 
