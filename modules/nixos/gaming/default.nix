@@ -9,6 +9,21 @@ let
   # Game Mode itself: what NixOS's gamescopeSession runs, plus Sunshine for
   # the length of the session only.
   gameModeSession = pkgs.writeShellScript "steam-game-mode" ''
+    # Logging out of the desktop doesn't end Steam. A Steam left running there
+    # would take over this session's start command ("Steam is already
+    # running") and Game Mode would close at once. Close it first, and force
+    # it if it hangs.
+    uid=$(${pkgs.coreutils}/bin/id -u)
+    if ${pkgs.procps}/bin/pgrep -u "$uid" -x steam >/dev/null; then
+      steam -shutdown || true
+      for _ in $(${pkgs.coreutils}/bin/seq 20); do
+        ${pkgs.procps}/bin/pgrep -u "$uid" -x steam >/dev/null || break
+        ${pkgs.coreutils}/bin/sleep 0.5
+      done
+      ${pkgs.procps}/bin/pkill -KILL -u "$uid" -x steam || true
+      ${pkgs.procps}/bin/pkill -KILL -u "$uid" -x steamwebhelper || true
+    fi
+
     ${lib.optionalString streaming ''
       systemctl --user start sunshine.service
       trap 'systemctl --user stop sunshine.service' EXIT
@@ -49,7 +64,8 @@ let
     desktopName = "Game Mode";
     comment = "Switch to the Steam Deck interface (logs out of the desktop)";
     icon = "steam";
-    exec = toString (switchTo "steam" "${pkgs.gnome-session}/bin/gnome-session-quit --logout --no-prompt");
+    # Steam is asked to close first, so it can save and sync before the logout.
+    exec = toString (switchTo "steam" "${pkgs.procps}/bin/pgrep -u \"$(${pkgs.coreutils}/bin/id -u)\" -x steam >/dev/null && steam -shutdown; ${pkgs.gnome-session}/bin/gnome-session-quit --logout --no-prompt");
     categories = [ "Game" ];
   };
 in
