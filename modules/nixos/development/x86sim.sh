@@ -98,8 +98,7 @@ start() {
   fi
   if ! serving; then
     podman exec --detach "$name" "$(launcher)" serve >/dev/null
-    local i
-    for i in $(seq 90); do
+    for _ in $(seq 90); do
       serving && return
       sleep 1
     done
