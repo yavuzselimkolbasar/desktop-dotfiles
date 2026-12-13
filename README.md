@@ -177,12 +177,6 @@ sudo nixos-rebuild switch --flake .#<hostname>
 
 ## Development
 
-### Streaming (Game Mode only)
-
-`dotfiles.features.streaming` runs **Sunshine** (the host Apollo is built on; Apollo itself is Windows-only) while you're in Game Mode, never on the desktop. Stream to **Moonlight** or **Artemis** on devices at home or over WireGuard; the ports answer only private addresses. NVIDIA encodes with NVENC (Sunshine is compiled once per update for it).
-
-First time, on the desktop: `systemctl --user start sunshine`, open https://localhost:47990, create the login, pair your devices (PIN), then `systemctl --user stop sunshine`. Pairings are kept.
-
 Each group is a switch in the host file (`dotfiles.features.*`), all on by default.
 
 | Group | What you get |
@@ -195,6 +189,12 @@ Each group is a switch in the host file (`dotfiles.features.*`), all on by defau
 **iOS Simulator** ([x86Sim](https://github.com/x86sim/x86sim), Apple's real simulator on Linux): `dots x86sim` downloads the official release (checked against its SHA256SUMS), starts it in a Podman container of its own and opens its hub at http://127.0.0.1:7380. The container runs as your user with no capabilities and sees only `~/.local/share/x86sim-sandbox` (its files, about 45 GB, kept out of snapshots and backups) and `~/Developer` (your projects, same path inside). Claude Code has it as the `x86sim` MCP server. `dots x86sim help` lists the rest. Apple's licence allows its simulators only on Apple computers; ship App Store builds from a macOS CI.
 
 Xcode itself still needs macOS.
+
+### Streaming (Game Mode only)
+
+`dotfiles.features.streaming` runs **Sunshine** (the host Apollo is built on; Apollo itself is Windows-only) while you're in Game Mode, never on the desktop. Stream to **Moonlight** or **Artemis** on devices at home or over WireGuard; the ports answer only private addresses. NVIDIA encodes with NVENC (Sunshine is compiled once per update for it).
+
+First time, on the desktop: `systemctl --user start sunshine`, open https://localhost:47990, create the login, pair your devices (PIN), then `systemctl --user stop sunshine`. Pairings are kept.
 
 ## Security
 
