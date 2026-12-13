@@ -736,7 +736,7 @@ true
 
 
 
-Whether to enable ClamAV with daily signature updates and a weekly full scan (uses about 1\.5 GB of RAM)\.
+Whether to enable ClamAV with signature updates every 4 hours and a weekly full scan (uses about 1\.5 GB of RAM)\.
 
 
 
