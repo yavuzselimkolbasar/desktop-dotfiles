@@ -31,7 +31,7 @@ The first stable release. Everything below was built and tested as pre-releases 
 - Real-time antivirus scans every file in the home folder (caches, games, Flatpak apps, containers and toolchain downloads excepted). `realtimeFolders` is replaced by `realtimeExclude`.
 - `dots sync` and `dots update` take the configuration from GitHub, keeping your machine folder; the previous state stays on the branch `before-update`. CI refuses any push that contains a real machine folder.
 - Falco: no more false alarms for the keyring, Brave reading its own data, or GDM reading its login settings. Programs are trusted by the exact Nix package they run from.
-- x86Sim: `dots x86sim logs` shows the simulator's output, and the first start may take up to 3 minutes.
+- x86Sim: its container is rebuilt when its settings change, `dots x86sim` prints the error when the simulator fails to start, `logs` shows its output, and `shell` opens even when it fails.
 
 ## Pre-release history
 
