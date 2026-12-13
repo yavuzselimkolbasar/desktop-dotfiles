@@ -95,7 +95,6 @@ let
   loginPackages = [
     pkgs.gdm
     pkgs.polkit
-    config.systemd.package
   ];
 in
 lib.mkIf config.dotfiles.security.intrusionDetection {

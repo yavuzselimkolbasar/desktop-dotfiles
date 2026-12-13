@@ -20,6 +20,8 @@ ${bold}dots${reset} — manage this NixOS system ${dim}(config: $FLAKE, host: $H
   ${bold}switch${reset}     apply the configuration now
   ${bold}boot${reset}       apply it on the next reboot
   ${bold}update${reset}     take the latest configuration from GitHub, update all inputs (nixpkgs, kernel, ...) and switch
+  ${bold}sync${reset}       take the latest configuration from GitHub and switch (download only:
+             your machine folder, hosts/$HOST, never leaves this computer)
   ${bold}edit${reset}       edit this machine's settings, then switch
   ${bold}doctor${reset}     check security and health (Secure Boot, encryption, DNS, ...)
   ${bold}clean${reset}      delete old generations and unused packages
@@ -175,6 +177,14 @@ case ${1:-help} in
     # The configuration from GitHub first (keeps hosts/$HOST), then the inputs.
     if [ -n "$SYNC" ]; then sudo "$SYNC"; fi
     sudo nix flake update --flake "$FLAKE"
+    nh os switch "$FLAKE"
+    ;;
+  sync)
+    if [ -z "$SYNC" ]; then
+      echo "No repository is set (dotfiles.source.repository)." >&2
+      exit 1
+    fi
+    sudo "$SYNC"
     nh os switch "$FLAKE"
     ;;
   edit)

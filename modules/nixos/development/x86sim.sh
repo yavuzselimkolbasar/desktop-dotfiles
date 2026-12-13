@@ -103,7 +103,7 @@ start() {
   if ! serving; then
     # Its output goes to a file in its home: a detached exec has no other log.
     # shellcheck disable=SC2016 # expanded inside the container
-    podman exec --detach "$name" sh -c 'exec "$0" serve >>"$HOME/x86sim.log" 2>&1' "$(launcher)" >/dev/null
+    podman exec --detach "$name" sh -c 'exec "$0" serve >"$HOME/x86sim.log" 2>&1' "$(launcher)" >/dev/null
     for _ in $(seq 180); do
       serving && return
       sleep 1

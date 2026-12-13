@@ -55,6 +55,7 @@ Gaming, development and privacy out of the box, with every setting in one declar
 | Command | Does |
 |---|---|
 | `dots switch` | apply the configuration now (`dots boot`: on the next reboot) |
+| `dots sync` | take the latest configuration from GitHub and apply it (download only: your machine folder never leaves the computer) |
 | `dots update` | take the latest configuration from GitHub, update everything (system, kernel, apps) and apply it |
 | `dots edit` | edit this machine's settings, then apply them |
 | `dots doctor` | health and security report |
@@ -102,7 +103,7 @@ Every layer is a switch under `dotfiles.security` and is on by default. All find
 ### 🎮 Gaming
 
 - **Steam** with Proton-GE, gamescope, gamemode and MangoHud (<kbd>F12</kbd>).
-- **Game Mode:** the Steam Deck interface as its own session. Open "Game Mode" from the app grid; Steam's *Switch to Desktop* brings you back.
+- **Game Mode:** the Steam Deck interface on its own screen next to the desktop. Open "Game Mode" from the app grid; Steam's *Switch to Desktop* brings you back. No logout, no login screen.
 - **Streaming** (Game Mode only): Sunshine streams to Moonlight or Artemis at home, or from anywhere over Tailscale (`sudo tailscale up --accept-dns=false` once).
   First time, on the desktop:
   1. Run `systemctl --user start sunshine`.

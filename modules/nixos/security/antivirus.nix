@@ -32,6 +32,10 @@ let
     ".local/share/flatpak"
     ".local/share/containers"
     ".local/share/x86sim-sandbox"
+    # Downloaded toolchains and package caches: rewritten often, very many files.
+    ".cargo/registry"
+    ".rustup"
+    ".npm"
   ];
 
   restartOnFailure = {

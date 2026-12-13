@@ -8,7 +8,7 @@ The first stable release. Everything below was built and tested as pre-releases 
 - **Automatic installer:** disk layout, LUKS2 encryption, btrfs subvolumes, hardware detection, Secure Boot keys (lanzaboote), CachyOS kernel from the binary cache.
 - **One design everywhere** (`modules/theme.nix`): dark mode with a blue accent, Marble shell theme, adw-gtk3, Colloid icons, Bibata cursor, Inter and Adwaita Mono. The login screen, GNOME, Qt and Flatpak apps all use it.
 - **Security, all on by default:**
-  - ClamAV with real-time protection
+  - ClamAV with real-time protection for the whole home folder
   - OpenSnitch app firewall
   - Falco intrusion detection
   - ransomware decoy files and credential honeypots, where the program that touches one is paused
@@ -19,13 +19,19 @@ The first stable release. Everything below was built and tested as pre-releases 
   - sudo-rs and a locked root account
 - **Backups:** hourly btrfs snapshots of /home, and offline encrypted restic backups to a USB drive labelled `DOTS-BACKUP`.
 - **Development** (each group is a switch, all on by default): VSCodium, Roblox (Vinegar, Rojo and the Luau tools), AI coding (Claude Code, OpenCode, Codex, Gemini CLI, Ollama), Apple (Swift 6, xtool, iPhone USB tools), and the iOS Simulator (x86Sim) in a locked-down container that Claude Code can drive.
-- **Gaming:** Steam with Proton-GE, Game Mode (the Steam Deck interface as its own session), gamescope, gamemode, MangoHud. Streaming with Sunshine runs only in Game Mode, to home networks or over Tailscale.
+- **Gaming:** Steam with Proton-GE, Game Mode (the Steam Deck interface on its own screen next to the desktop: no logout, no login screen), gamescope, gamemode, MangoHud. Streaming with Sunshine runs only in Game Mode, to home networks or over Tailscale.
 - **Browsers:** Brave Origin by default (native, without Rewards, Wallet, VPN or Leo AI), and GNOME Web.
-- **The `dots` command:** `doctor`, `security`, `scan`, `snapshots`, `backup`, `switch`, `update`, `x86sim`.
+- **The `dots` command:** `doctor`, `security`, `scan`, `snapshots`, `backup`, `switch`, `sync`, `update`, `x86sim`.
+- **Updates from GitHub:** `dots sync`, `dots update` and the weekly update take the configuration from this repository. Your machine folder (`hosts/<name>`: username, NextDNS ID, disk, hardware) stays on your computer and is never uploaded.
 
 **New since v1.6**
 - Brave Origin replaces the Brave Flatpak: in the dock, in the start menu, and as the default browser for links and web pages.
 - A new README, `AGENTS.md` (a guide for AI coding agents: structure, rules, how to check changes) and this changelog.
+- Game Mode no longer closes at once when a desktop Steam is still running, and switching modes never shows the login screen.
+- Real-time antivirus scans every file in the home folder (caches, games, Flatpak apps, containers and toolchain downloads excepted). `realtimeFolders` is replaced by `realtimeExclude`.
+- `dots sync` and `dots update` take the configuration from GitHub, keeping your machine folder; the previous state stays on the branch `before-update`. CI refuses any push that contains a real machine folder.
+- Falco: no more false alarms for the keyring, Brave reading its own data, or GDM reading its login settings. Programs are trusted by the exact Nix package they run from.
+- x86Sim: `dots x86sim logs` shows the simulator's output, and the first start may take up to 3 minutes.
 
 ## Pre-release history
 
