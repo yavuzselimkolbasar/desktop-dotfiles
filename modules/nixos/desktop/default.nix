@@ -1,5 +1,9 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
+let
+  theme = import ../../theme.nix pkgs;
+  font = f: "${f.name} ${toString f.size}";
+in
 {
   # GNOME on Wayland, with GDM.
   services.displayManager.gdm.enable = true;
@@ -17,9 +21,28 @@
 
   environment.sessionVariables.NIXOS_OZONE_WL = "1"; # Electron/Chromium on Wayland
 
-  fonts.packages = with pkgs; [
-    inter
-    noto-fonts
-    noto-fonts-color-emoji
+  # Fonts, icons and cursor of the design (../../theme.nix), system-wide so the
+  # login screen and apps that don't ask GNOME use them too.
+  fonts.packages = theme.fonts.packages;
+  fonts.fontconfig.defaultFonts = theme.fonts.families;
+  environment.systemPackages = [
+    theme.icons.package
+    theme.cursor.package
+  ];
+
+  # The login screen looks like the desktop: dark, same accent, cursor,
+  # icons and font.
+  programs.dconf.profiles.gdm.databases = [
+    {
+      settings."org/gnome/desktop/interface" = {
+        color-scheme = "prefer-${theme.colorScheme}";
+        accent-color = theme.accent;
+        icon-theme = theme.icons.name;
+        cursor-theme = theme.cursor.name;
+        cursor-size = lib.gvariant.mkInt32 theme.cursor.size;
+        font-name = font theme.fonts.ui;
+        monospace-font-name = font theme.fonts.mono;
+      };
+    }
   ];
 }

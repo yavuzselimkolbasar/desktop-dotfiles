@@ -15,12 +15,8 @@ let
       gnome-console
     ];
 
-    theming = [
-      marble-shell-theme
-      bibata-cursors
-      adw-gtk3
-      colloid-icon-theme
-    ];
+    # The GTK theme, icons and cursor come with the design (../gnome/appearance.nix).
+    theming = [ marble-shell-theme ];
 
     # Steam, Proton-GE and gamescope come from the NixOS gaming module.
     gaming = [

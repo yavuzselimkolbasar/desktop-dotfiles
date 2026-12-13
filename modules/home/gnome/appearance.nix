@@ -1,17 +1,73 @@
-{ ... }:
+# Applies the design in ../../theme.nix to the session: GNOME Shell, GTK 2/3/4,
+# Qt, the cursor and fonts, and makes the same theme, icons, cursor and fonts
+# visible inside Flatpak sandboxes (see ../apps/flatpak.nix).
+{ lib, pkgs, ... }:
 
 let
+  theme = import ../../theme.nix pkgs;
   wallpaper = name: "file:///run/current-system/sw/share/backgrounds/gnome/${name}";
+  font = f: "${f.name} ${toString f.size}";
+
+  background = {
+    picture-options = "zoom";
+    color-shading-type = "solid";
+    primary-color = theme.wallpaper.color;
+    secondary-color = "#000000";
+  };
 in
 {
+  # GTK settings files and the matching GNOME keys (theme, icons, font,
+  # dark style), so GTK apps outside GNOME's control look the same.
+  gtk = {
+    enable = true;
+    inherit (theme) colorScheme;
+    theme = theme.gtk;
+    iconTheme = { inherit (theme.icons) name package; };
+    font = theme.fonts.ui;
+    gtk4.theme = null; # libadwaita apps use the accent colour, not a theme
+  };
+
+  # One cursor everywhere: GTK, Qt, XWayland apps and Flatpaks.
+  home.pointerCursor = {
+    inherit (theme.cursor) name package size;
+    gtk.enable = true;
+    x11.enable = true;
+    dotIcons.enable = true;
+  };
+
+  # Qt apps (OpenSnitch prompts, qBittorrent, ...) follow GTK's fonts and dark
+  # style and draw Adwaita title bars instead of their own.
+  qt = {
+    enable = true;
+    platformTheme.name = "gtk3";
+    style.name = "adwaita-dark";
+  };
+  home.packages = [ pkgs.qadwaitadecorations-qt6 ];
+  home.sessionVariables.QT_WAYLAND_DECORATION = "adwaita";
+  systemd.user.sessionVariables.QT_WAYLAND_DECORATION = "adwaita";
+
+  # Flatpak apps can't see the system's themes. They do look in ~/.icons,
+  # ~/.themes and ~/.local/share/fonts, which the Flatpak settings let them
+  # read, so the same ones are linked there.
+  home.file =
+    lib.genAttrs (map (folder: ".icons/${folder}") theme.icons.folders) (path: {
+      source = "${theme.icons.package}/share/icons/${lib.removePrefix ".icons/" path}";
+    })
+    // {
+      ".themes/${theme.gtk.name}".source = "${theme.gtk.package}/share/themes/${theme.gtk.name}";
+    };
+  xdg.dataFile."fonts/desktop".source = "${
+    pkgs.symlinkJoin {
+      name = "desktop-fonts";
+      paths = theme.fonts.packages;
+    }
+  }/share/fonts";
+
   dconf.settings = {
     "org/gnome/desktop/interface" = {
-      color-scheme = "prefer-dark";
-      gtk-theme = "adw-gtk3-dark";
-      icon-theme = "Colloid-Dark";
-      cursor-theme = "Bibata-Modern-Classic";
-      font-name = "Inter Italic 11";
-      document-font-name = "Inter Italic 12";
+      accent-color = theme.accent;
+      document-font-name = font theme.fonts.document;
+      monospace-font-name = font theme.fonts.mono;
       clock-format = "12h";
       clock-show-weekday = true;
       enable-animations = true;
@@ -19,23 +75,16 @@ in
       gtk-enable-primary-paste = false;
     };
 
-    "org/gnome/shell/extensions/user-theme".name = "Marble-blue-dark";
+    "org/gnome/shell/extensions/user-theme".name = theme.shellTheme;
 
-    "org/gnome/desktop/background" = {
-      picture-uri = wallpaper "blobs-l.svg";
-      picture-uri-dark = wallpaper "blobs-d.svg";
-      picture-options = "zoom";
-      color-shading-type = "solid";
-      primary-color = "#241f31";
-      secondary-color = "#000000";
+    "org/gnome/desktop/background" = background // {
+      picture-uri = wallpaper theme.wallpaper.light;
+      picture-uri-dark = wallpaper theme.wallpaper.dark;
     };
 
-    "org/gnome/desktop/screensaver" = {
-      picture-uri = wallpaper "blobs-l.svg";
-      picture-options = "zoom";
-      color-shading-type = "solid";
-      primary-color = "#241f31";
-      secondary-color = "#000000";
+    # The lock screen shows the same picture as the desktop.
+    "org/gnome/desktop/screensaver" = background // {
+      picture-uri = wallpaper theme.wallpaper.dark;
     };
   };
 }

@@ -47,6 +47,23 @@ let
   };
 
   enabledGroups = removeAttrs groups (lib.optional (!osConfig.dotfiles.features.gaming) "gaming");
+
+  # Read-only access to the desktop's theme, icons, cursor and fonts, so Flatpak
+  # apps look like the rest of the desktop (../gnome/appearance.nix links them
+  # here). Those links point into /nix/store, which holds no secrets.
+  themeFiles = [
+    "~/.icons:ro"
+    "~/.themes:ro"
+    "xdg-data/fonts:ro"
+    "/nix/store:ro"
+  ];
+  hostHidden = [
+    "!home"
+    "!host"
+    "!host-os"
+    "!host-etc"
+  ];
+  sandboxed = osConfig.dotfiles.security.sandboxFlatpaks;
 in
 {
   services.flatpak = {
@@ -66,14 +83,8 @@ in
     # Tighter bubblewrap sandboxes: no app sees the whole home folder or host
     # filesystem, even if it asks for it. Apps keep the specific folders they
     # request (Downloads, Pictures, ...). Grant more per app below, or in Flatseal.
-    overrides.settings = lib.mkIf osConfig.dotfiles.security.sandboxFlatpaks (
+    overrides.settings = lib.recursiveUpdate (lib.optionalAttrs sandboxed (
       {
-        global.Context.filesystems = [
-          "!home"
-          "!host"
-          "!host-os"
-          "!host-etc"
-        ];
         global.Context.sockets = [ "!ssh-auth" ];
         # `flatpak-spawn --host` runs anything outside the sandbox: closed by default.
         global."Session Bus Policy"."org.freedesktop.Flatpak" = "none";
@@ -95,6 +106,6 @@ in
           ];
         })
       )
-    );
+    )) { global.Context.filesystems = themeFiles ++ lib.optionals sandboxed hostHidden; };
   };
 }
