@@ -44,7 +44,7 @@ Adding a machine means adding a folder in `hosts/`. Changing how something works
 │   │   ├── security/             # hardening, AppArmor, ClamAV, OpenSnitch, Falco, ransomware traps, honeypots, alerts
 │   │   ├── backup/               # btrfs snapshots (snapper), offline backups (restic)
 │   │   ├── performance/          # sched_ext scheduler, sysctl tuning
-│   │   ├── gaming/               # Steam, Proton-GE, gamescope, gamemode
+│   │   ├── gaming/               # Steam, Game Mode session, Proton-GE, gamescope, gamemode
 │   │   ├── maintenance/          # weekly automatic update
 │   │   ├── tools/                # the `dots` command
 │   │   └── home-manager.nix
