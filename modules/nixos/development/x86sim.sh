@@ -74,14 +74,25 @@ running() {
   [ "$(podman inspect --format '{{.State.Running}}' "$name" 2>/dev/null)" = true ]
 }
 
-serving() { curl -fs -o /dev/null "$hub"; }
+# Any HTTP answer counts: the hub may answer a page with "sign in" or an error.
+serving() { curl -s -o /dev/null --max-time 2 "$hub"; }
+
+# The settings the container is created with. A container made by an older
+# version of this script (other folders, network or image) is replaced.
+settings_id() {
+  printf '%s\n' "$image" "$GPU" "$sandbox" "$shared" "v3" | sha256sum | cut -c1-16
+}
+
+current() {
+  [ "$(podman inspect --format '{{index .Config.Labels "dots.settings"}}' "$name" 2>/dev/null)" = "$(settings_id)" ]
+}
 
 # The container, without starting x86Sim in it.
 container() {
   mkdir -p "$sandbox" "$shared"
   download
   image
-  if ! running; then
+  if ! running || ! current; then
     podman rm --force "$name" >/dev/null 2>&1 || true
     local gpu
     case $GPU in
@@ -91,7 +102,7 @@ container() {
     # Your user inside (not root), no capabilities, no privilege gain. The
     # hub is published on this computer's 127.0.0.1 only. OpenSnitch asks
     # once about "pasta", which carries the container's connections.
-    podman run --detach --name "$name" \
+    podman run --detach --name "$name" --label "dots.settings=$(settings_id)" \
       --userns=keep-id --cap-drop=all --security-opt=no-new-privileges \
       --network=pasta --publish 127.0.0.1:7380:7380 --shm-size=2g \
       --device "$gpu" --device /dev/fuse \
@@ -109,11 +120,18 @@ start() {
     # Its output goes to a file in its home: a detached exec has no other log.
     # shellcheck disable=SC2016 # expanded inside the container
     podman exec --detach "$name" sh -c 'exec "$0" serve >"$HOME/x86sim.log" 2>&1' "$(launcher)" >/dev/null
-    for _ in $(seq 180); do
+    for i in $(seq 180); do
       serving && return
       sleep 1
+      # Stopped already (checked after it had time to unpack): no point
+      # waiting the full 3 minutes.
+      if [ "$i" -gt 15 ] && ! podman exec "$name" pgrep -f -- " serve" >/dev/null 2>&1; then
+        break
+      fi
     done
-    say "x86Sim hasn't answered on $hub yet: see 'dots x86sim logs'."
+    serving && return
+    say "x86Sim didn't start. Its last messages ($sandbox/x86sim.log):"
+    tail -n 30 "$sandbox/x86sim.log" >&2 2>/dev/null || say "(no output)"
     exit 1
   fi
 }
