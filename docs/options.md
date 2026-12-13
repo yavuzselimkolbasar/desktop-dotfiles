@@ -765,8 +765,9 @@ true
 
 
 
-Whether to enable real-time protection: files in the folders below are scanned when
+Whether to enable real-time protection: every file in your home folder is scanned when
 opened, and infected ones are blocked and moved to quarantine
+(caches, installed games, Flatpak apps and containers excepted)
 \.
 
 
@@ -792,11 +793,11 @@ true
 
 
 
-## dotfiles\.security\.antivirus\.realtimeFolders
+## dotfiles\.security\.antivirus\.realtimeExclude
 
 
 
-Folders in the user’s home scanned on access\. Large game folders here would slow loading\.
+More folders in your home folder, relative to it, that real-time protection skips (e\.g\. huge build folders that would slow down)\.
 
 
 
@@ -808,10 +809,16 @@ list of string
 *Default:*
 
 ```nix
+[ ]
+```
+
+
+
+*Example:*
+
+```nix
 [
-  "Downloads"
-  "Desktop"
-  "Documents"
+  "Developer/big-project/node_modules"
 ]
 ```
 
