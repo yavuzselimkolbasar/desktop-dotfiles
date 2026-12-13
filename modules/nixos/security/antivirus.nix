@@ -103,6 +103,7 @@ lib.mkIf cfg.enable {
   };
 
   # Watching the whole home folder needs one inotify watch per folder; the
-  # usual limit can run out with big projects or game libraries.
-  boot.kernel.sysctl."fs.inotify.max_user_watches" = lib.mkIf cfg.realtime (lib.mkDefault 1048576);
+  # usual limit (524288, a NixOS default) can run out with big projects or
+  # game libraries. Above that default, below anything a host sets itself.
+  boot.kernel.sysctl."fs.inotify.max_user_watches" = lib.mkIf cfg.realtime (lib.mkOverride 900 1048576);
 }
