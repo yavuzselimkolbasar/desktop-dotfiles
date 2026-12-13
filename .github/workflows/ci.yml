@@ -49,9 +49,11 @@ jobs:
             git push
           fi
 
-  # Slow: builds the installer ISO.
+  # Slow: builds the installer ISO, only for releases (v* tags) or when run
+  # by hand (Actions > CI > Run workflow). Pushes only run the checks.
   iso:
     needs: check
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Free disk space
