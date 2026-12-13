@@ -17,7 +17,7 @@ let
   inList = items: "(${lib.concatMapStringsSep ", " quote items})";
   anyOf = field: op: items: "(${lib.concatMapStringsSep " or " (i: "${field} ${op} ${quote i}") items})";
 
-  # Programs that legitimately open each kind of secret.
+  # Flatpak programs that legitimately open each kind of secret, by name.
   browsers = [
     "brave"
     "chrome"
@@ -44,51 +44,58 @@ let
     "codium"
     ".codium-wrappe" # VSCodium's process name (15 characters)
   ];
-  keyringTools = [
-    "gnome-keyring-d"
-    "seahorse"
-    "gcr-prompter"
-  ];
 
   # Root (backups, snapper) and the antivirus read everything; that's expected.
   trustedReaders = "(user.uid = 0 or user.name = clamav)";
 
-  # A process name is easy to fake (copy python to /tmp/git, or rename itself),
-  # so a trusted name only counts when the program also runs from one of these
-  # places: the Nix packages that really provide it, or a Flatpak (/app, and
-  # /usr inside its sandbox, which only root can write on the host).
+  # Who counts as trusted:
+  #  - a program that runs from one of the given Nix packages. The executable's
+  #    real path can't be faked and the Nix store is read-only, so the path
+  #    alone is enough. (Names are not: wrapped programs are called
+  #    ".gnome-keyring-", and Chromium reads files from threads named
+  #    "ThreadPoolForeg".)
+  #  - a Flatpak, by name: /app, and /usr inside its sandbox, are shared by
+  #    every Flatpak, so there the name must match too. A name alone is easy to
+  #    fake (copy python to /tmp/git, or rename itself).
   flatpakApps = [
     "/app/"
     "/usr/"
   ];
   trusted =
-    names: places:
-    "(proc.name in ${inList names} and ${anyOf "proc.exepath" "startswith" places})";
+    names: packages:
+    "(${anyOf "proc.exepath" "startswith" (storePaths packages)}"
+    + lib.optionalString (names != [ ])
+      " or (proc.name in ${inList names} and ${anyOf "proc.exepath" "startswith" flatpakApps})"
+    + ")";
   storePaths = map (p: "${p}/");
   hm = config.home-manager.users.${user};
 
-  browserPlaces = flatpakApps ++ storePaths [ pkgs.brave-origin ];
-  sshPlaces =
-    flatpakApps
-    ++ storePaths (
-      [
-        config.programs.ssh.package
-        pkgs.git
-        pkgs.gnome-keyring
-        pkgs.gcr_4
-        pkgs.seahorse
-        pkgs.filezilla
-      ]
-      ++ lib.optional hm.programs.vscode.enable hm.programs.vscode.package
-    );
-  keyringPlaces = storePaths [
+  browserPackages = [ pkgs.brave-origin ];
+  sshPackages = [
+    config.programs.ssh.package
+    pkgs.git
+    pkgs.gnome-keyring
+    pkgs.gcr_4
+    pkgs.seahorse
+    pkgs.filezilla
+  ]
+  ++ lib.optional hm.programs.vscode.enable hm.programs.vscode.package;
+  keyringPackages = [
     pkgs.gnome-keyring
     pkgs.gcr_4
     pkgs.seahorse
   ];
-  autostartPlaces = storePaths [
+  autostartPackages = [
     pkgs.gnome-tweaks
     config.nix.package
+  ];
+
+  # Stock rule "Read sensitive file untrusted": programs of this system that
+  # read login settings (/etc/pam.d, /etc/shadow) as part of logging in.
+  loginPackages = [
+    pkgs.gdm
+    pkgs.polkit
+    config.systemd.package
   ];
 in
 lib.mkIf config.dotfiles.security.intrusionDetection {
@@ -106,6 +113,11 @@ lib.mkIf config.dotfiles.security.intrusionDetection {
     };
 
     rules."40-userspace" = [
+      # Fills in the stock rule's (empty) list of known readers of login files.
+      {
+        macro = "user_known_read_sensitive_files_activities";
+        condition = trusted [ ] loginPackages;
+      }
       {
         macro = "dots_open_read";
         condition = "(evt.type in (open, openat, openat2) and evt.is_open_read=true and fd.typechar='f' and fd.num>=0)";
@@ -123,7 +135,7 @@ lib.mkIf config.dotfiles.security.intrusionDetection {
           dots_open_read and fd.name startswith "${home}/"
           and ${anyOf "fd.name" "contains" [ "/BraveSoftware/" "/.mozilla/firefox/" "/epiphany/" "/chromium/" ]}
           and ${anyOf "fd.name" "endswith" [ "/Login Data" "/Cookies" "/Web Data" "/logins.json" "/key4.db" "/cookies.sqlite" "/cookies.db" ]}
-          and not ${trusted browsers browserPlaces}
+          and not ${trusted browsers browserPackages}
           and not ${trustedReaders}
         '';
         output = "Browser secrets read (file=%fd.name proc=%proc.name exe=%proc.exepath pid=%proc.pid parent=%proc.pname)";
@@ -138,7 +150,7 @@ lib.mkIf config.dotfiles.security.intrusionDetection {
         desc = "A private SSH key was read by a program that isn't an SSH tool.";
         condition = ''
           dots_open_read and fd.name startswith "${home}/.ssh/id_" and not fd.name endswith ".pub"
-          and not ${trusted sshTools sshPlaces}
+          and not ${trusted sshTools sshPackages}
           and not ${trustedReaders}
         '';
         output = "SSH key read (file=%fd.name proc=%proc.name exe=%proc.exepath pid=%proc.pid parent=%proc.pname)";
@@ -153,7 +165,7 @@ lib.mkIf config.dotfiles.security.intrusionDetection {
         desc = "The GNOME keyring file was read directly instead of through the keyring service.";
         condition = ''
           dots_open_read and fd.name startswith "${home}/.local/share/keyrings/"
-          and not ${trusted keyringTools keyringPlaces}
+          and not ${trusted [ ] keyringPackages}
           and not ${trustedReaders}
         '';
         output = "Keyring read (file=%fd.name proc=%proc.name exe=%proc.exepath pid=%proc.pid parent=%proc.pname)";
@@ -183,7 +195,7 @@ lib.mkIf config.dotfiles.security.intrusionDetection {
               "${home}/.xprofile"
               "${home}/.pam_environment"
             ]})
-          and not ${trusted [ "gnome-tweaks" "nix" ] autostartPlaces}
+          and not ${trusted [ ] autostartPackages}
           and not proc.name = "home-manager"
           and not user.uid = 0
         '';

@@ -101,8 +101,10 @@ start() {
       "$image" sleep infinity >/dev/null
   fi
   if ! serving; then
-    podman exec --detach "$name" "$(launcher)" serve >/dev/null
-    for _ in $(seq 90); do
+    # Its output goes to a file in its home: a detached exec has no other log.
+    # shellcheck disable=SC2016 # expanded inside the container
+    podman exec --detach "$name" sh -c 'exec "$0" serve >>"$HOME/x86sim.log" 2>&1' "$(launcher)" >/dev/null
+    for _ in $(seq 180); do
       serving && return
       sleep 1
     done
@@ -148,7 +150,7 @@ case ${1:-open} in
     start
     exec podman exec --interactive --tty "$name" bash
     ;;
-  logs) podman logs "$name" ;;
+  logs) tail -n 200 "$sandbox/x86sim.log" 2>/dev/null || say "No log yet: start it with 'dots x86sim'." ;;
   stop) podman stop --time 10 "$name" >/dev/null && say "Stopped." ;;
   delete)
     read -r -p "Delete x86Sim, its iOS downloads and every simulated device? Type yes: " answer
