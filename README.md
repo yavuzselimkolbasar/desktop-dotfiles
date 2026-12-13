@@ -149,7 +149,7 @@ The configuration is in `/etc/nixos`, which is a git repository. Machine setting
 | change the look (accent, theme, icons, cursor, fonts) | modules/theme.nix |
 | add a GNOME extension | the list in `modules/home/gnome/extensions/default.nix` |
 | add a keyboard shortcut | the `custom` list in `modules/home/gnome/keybindings.nix` |
-| turn off gaming or hardening | `dotfiles.features.*` in the host file |
+| turn off gaming, hardening, or a development group | `dotfiles.features.*` in the host file |
 | turn a security layer or backup off | `dotfiles.security.*` / `dotfiles.backup.*` in the host file |
 
 ### Using this on an already-installed machine
@@ -175,6 +175,19 @@ sudo nixos-rebuild switch --flake .#<hostname>
 - **Weekly auto-update** applied on the next reboot, never rebooting by itself; `nh` cleans old generations
 - **Performance**: CachyOS kernel (x86-64-v3), sched_ext LAVD (P-/E-core aware), ntsync for Wine/Proton, split-lock slowdown off, zram with matching VM tuning, BBR + FQ, gamemode, MangoHud (F12). NVIDIA: open modules, PAT, GPU video decoding, 12 GB persistent shader cache. Fast btrfs compression (zstd:1), rebuilds at idle priority. Variable refresh rate: Settings → Displays
 
+## Development
+
+Each group is a switch in the host file (`dotfiles.features.*`), all on by default.
+
+| Group | What you get |
+|---|---|
+| `development` | **VSCodium** (VS Code without Microsoft telemetry), native, with Nix, Git (GitLens), YAML, TOML, direnv and EditorConfig extensions and the Adwaita theme; settings are written once, then yours to change. `gh`, `lazygit`, `ripgrep`, `fd`, `jq`, direnv + nix-direnv, Podman (`docker` works) and **Distrobox** for any distro's toolchain, nix-ld for prebuilt binaries |
+| `roblox` | **Roblox Studio** through Vinegar, **Rojo** (sync VSCodium ↔ Studio: `rojo plugin install` once, then `rojo serve`), Wally, Luau, luau-lsp, StyLua, Selene, Lune, darklua; Luau and StyLua extensions |
+| `ai` | **Claude Code**, OpenCode, Codex and Gemini CLIs; Claude Code and Continue extensions; **Ollama** on the GPU (Vulkan) for local models: `ollama pull qwen3-coder`, then pick it in Alpaca, Continue or OpenCode |
+| `apple` | **Swift 6**, SourceKit-LSP, swift-format, Swift and LLDB extensions; **xtool** builds, signs and installs iOS apps on a USB iPhone without a Mac (`xtool setup` once: Apple ID + an Xcode download); libimobiledevice, ideviceinstaller, ifuse |
+
+Xcode, the iOS Simulator and App Store submission still need macOS.
+
 ## Security
 
 Every layer is a setting under `dotfiles.security` and is on by default. Every finding ends up in the same place: a desktop notification, `journalctl -t dots-alert`, and `dots security`.
@@ -189,7 +202,7 @@ Every layer is a setting under `dotfiles.security` and is on by default. Every f
 | **Ransomware traps** | hidden decoy files (`~/.recovery-codes.docx`, `~/Documents/.tax-return-2025.pdf`, ...). A program that writes, renames or deletes one is **paused at once** and you're told how to resume or kill it | none; don't delete those files |
 | **Credential honeypots** | fake secrets where info-stealers look first: `~/.aws/credentials`, `~/.ssh/github_deploy_key`, an Electrum wallet, `~/.git-credentials`. Different per machine, used by nothing. A program that opens one is **paused at once** | none; don't open them yourself |
 | **AppArmor** | the kernel security module, with the profiles NixOS ships | none |
-| **App sandboxing** (bubblewrap) | desktop apps are Flatpaks; no app gets your whole home folder unless granted (VSCodium, FileZilla are). Adjust in Flatseal | an app may need a folder granted |
+| **App sandboxing** (bubblewrap) | desktop apps are Flatpaks; no app gets your whole home folder unless granted (FileZilla is; VSCodium is a native app). Adjust in Flatseal | an app may need a folder granted |
 | **Hardening** | sudo-rs, locked root, Secure Boot, LUKS2, hardened sysctls, obscure kernel modules blocked, no core dumps, MAC randomisation, IPv6 privacy addresses, encrypted DNS | none |
 
 ## Backups
