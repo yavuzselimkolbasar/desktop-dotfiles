@@ -42,6 +42,7 @@ let
     "Termius"
     "filezilla"
     "codium"
+    ".codium-wrappe" # VSCodium's process name (15 characters)
   ];
   keyringTools = [
     "gnome-keyring-d"

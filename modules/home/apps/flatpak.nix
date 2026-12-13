@@ -7,7 +7,7 @@ let
     internet = [
       "com.brave.Browser"
       "org.gnome.Epiphany"
-      "com.discordapp.Discord"
+      "dev.vencord.Vesktop" # Discord, open source: screen sharing with audio on Wayland
       "org.qbittorrent.qBittorrent"
     ];
 
@@ -18,19 +18,19 @@ let
     ];
 
     development = [
-      "com.vscodium.codium"
       "com.jeffser.Alpaca"
       "com.termius.Termius"
       "org.filezillaproject.Filezilla"
     ];
 
     media = [
-      "org.gnome.Totem"
+      "org.gnome.Showtime" # GNOME's video player
       "org.kde.audiotube"
     ];
 
     system = [
       "io.github.kolunmi.Bazaar"
+      "io.missioncenter.MissionCenter" # CPU, GPU, memory, disks, apps
       "org.gnome.font-viewer"
       "io.github.sitraorg.sitra"
       "io.github.eminfedar.vaktisalah-gtk-rs"
@@ -46,7 +46,12 @@ let
     ];
   };
 
-  enabledGroups = removeAttrs groups (lib.optional (!osConfig.dotfiles.features.gaming) "gaming");
+  features = osConfig.dotfiles.features;
+  enabledGroups =
+    removeAttrs groups (lib.optional (!features.gaming) "gaming")
+    // lib.optionalAttrs (features.development && features.roblox) {
+      roblox = [ "org.vinegarhq.Vinegar" ]; # Roblox Studio
+    };
 
   # Read-only access to the desktop's theme, icons, cursor and fonts, so Flatpak
   # apps look like the rest of the desktop (../gnome/appearance.nix links them
@@ -90,15 +95,11 @@ in
         global."Session Bus Policy"."org.freedesktop.Flatpak" = "none";
 
         # Tools that genuinely work on arbitrary files.
-        "com.vscodium.codium" = {
-          Context.filesystems = [ "home" ];
-          "Session Bus Policy"."org.freedesktop.Flatpak" = "talk"; # integrated terminal
-        };
         "io.github.kolunmi.Bazaar"."Session Bus Policy"."org.freedesktop.Flatpak" = "talk"; # app store
         "org.filezillaproject.Filezilla".Context.filesystems = [ "home" ];
         "com.termius.Termius".Context.filesystems = [ "~/.ssh:ro" ];
       }
-      // lib.optionalAttrs osConfig.dotfiles.features.gaming (
+      // lib.optionalAttrs features.gaming (
         lib.genAttrs [ "net.davidotek.pupgui2" "io.github.Foldex.AdwSteamGtk" "page.kramo.Cartridges" ] (_: {
           Context.filesystems = [
             "~/.steam"

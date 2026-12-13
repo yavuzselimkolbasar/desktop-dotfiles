@@ -17,6 +17,7 @@
     ./backup # btrfs snapshots, offline restic backups
     ./performance # scheduler, sysctl tuning
     ./gaming
+    ./development # containers, local AI, iPhone access
     ./maintenance # automatic upgrades
     ./tools # the `dots` command
     ./home-manager.nix

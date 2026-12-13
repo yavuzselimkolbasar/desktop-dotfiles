@@ -77,6 +77,10 @@
         arcmenu = lib.findFirst (p: (p.extensionUuid or null) == "arcmenu@arcmenu.com") (throw "ArcMenu missing") (
           self.nixosConfigurations.example.config.home-manager.users.user.home.packages
         );
+
+        # Every VSCodium extension, including the ones pinned from Open VSX
+        # (modules/home/apps/development.nix): a stale checksum fails here.
+        vscodium-extensions = pkgs.linkFarmFromDrvs "vscodium-extensions" self.nixosConfigurations.example.config.home-manager.users.user.programs.vscode.profiles.default.extensions;
       };
 
       # nix develop — everything needed to work on this repo.

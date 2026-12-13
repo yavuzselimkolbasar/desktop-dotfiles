@@ -11,7 +11,7 @@ let
     {
       name = "Terminal";
       binding = "<Super>t";
-      command = "kgx";
+      command = "ptyxis --new-window";
     }
     {
       name = "File Manager";

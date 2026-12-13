@@ -6,7 +6,7 @@
       favorite-apps = [
         "org.gnome.Nautilus.desktop"
         "com.brave.Browser.desktop"
-        "com.discordapp.Discord.desktop"
+        "dev.vencord.Vesktop.desktop"
         "org.kde.audiotube.desktop"
         "page.kramo.Cartridges.desktop"
       ];

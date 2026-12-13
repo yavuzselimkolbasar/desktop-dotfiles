@@ -8,11 +8,11 @@ let
       nautilus
       gnome-tweaks
       gnome-software
-      evince
-      eog
+      papers # documents and PDFs
+      loupe # images
       gnome-disk-utility
       gnome-text-editor
-      gnome-console
+      ptyxis # terminal with tabs and Distrobox containers
     ];
 
     # The GTK theme, icons and cursor come with the design (../gnome/appearance.nix).

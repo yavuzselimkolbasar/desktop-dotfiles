@@ -6,14 +6,14 @@ let
 
   pinnedApps = [
     "org.gnome.Nautilus.desktop"
-    "org.gnome.Console.desktop"
+    "org.gnome.Ptyxis.desktop"
     "com.github.tchx84.Flatseal.desktop"
     "com.termius.Termius.desktop"
-    "com.vscodium.codium.desktop"
+    "codium.desktop"
     "io.ente.auth.desktop"
     "com.bitwarden.desktop.desktop"
     "com.brave.Browser.desktop"
-    "com.discordapp.Discord.desktop"
+    "dev.vencord.Vesktop.desktop"
     "steam.desktop"
     "page.kramo.Cartridges.desktop"
     "io.github.kolunmi.Bazaar.desktop"

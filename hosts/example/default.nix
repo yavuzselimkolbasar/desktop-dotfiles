@@ -55,6 +55,10 @@
       gaming = true;
       hardening = true;
       autoUpgrade = true;
+      development = true;
+      roblox = true;
+      ai = true;
+      apple = true;
     };
   };
 

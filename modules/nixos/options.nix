@@ -131,6 +131,23 @@ in
       gaming = enabledByDefault "Steam, Proton-GE, gamescope and gamemode";
       hardening = enabledByDefault "kernel and network hardening";
       autoUpgrade = enabledByDefault "the weekly automatic update (applied on the next reboot)";
+
+      development = enabledByDefault ''
+        developer tools: VSCodium with extensions, Git and GitHub CLI, direnv,
+        Nix language tools, Podman and Distrobox for other distros' toolchains
+      '';
+      roblox = enabledByDefault ''
+        Roblox development: Studio (through Vinegar), Rojo, Wally, Luau LSP,
+        StyLua, Selene, Lune and darklua (needs `development`)
+      '';
+      ai = enabledByDefault ''
+        AI coding: Claude Code, OpenCode, Codex and Gemini CLIs, the Claude Code
+        and Continue editor extensions, and Ollama for local models on the GPU
+      '';
+      apple = enabledByDefault ''
+        Apple development: Swift 6 with SourceKit-LSP, xtool to build, sign and
+        install iOS apps from Linux, and iPhone/iPad USB tools (needs `development`)
+      '';
     };
 
     # Every layer reports to the same place: a desktop notification plus
