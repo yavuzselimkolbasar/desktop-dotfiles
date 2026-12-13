@@ -93,12 +93,17 @@ lib.mkIf config.dotfiles.features.gaming {
     after = lib.mkForce [ ];
   };
   # Moonlight's ports, from home and private networks only (WireGuard
-  # included); the settings page (47990) stays closed to the network.
+  # included) and Tailscale; the settings page (47990) stays closed to the network.
   networking.firewall.extraInputRules = lib.mkIf streaming ''
     ip saddr ${privateV4} tcp dport { 47984, 47989, 48010 } accept
     ip saddr ${privateV4} udp dport { 47998-48000, 48002, 48010 } accept
     ip6 saddr ${privateV6} tcp dport { 47984, 47989, 48010 } accept
     ip6 saddr ${privateV6} udp dport { 47998-48000, 48002, 48010 } accept
+  ''
+  # Your own devices over Tailscale, from anywhere.
+  + lib.optionalString config.dotfiles.network.tailscale ''
+    iifname "tailscale0" tcp dport { 47984, 47989, 48010 } accept
+    iifname "tailscale0" udp dport { 47998-48000, 48002, 48010 } accept
   '';
 
   programs.gamescope.enable = true;

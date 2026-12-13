@@ -192,7 +192,7 @@ Xcode itself still needs macOS.
 
 ### Streaming (Game Mode only)
 
-`dotfiles.features.streaming` runs **Sunshine** (the host Apollo is built on; Apollo itself is Windows-only) while you're in Game Mode, never on the desktop. Stream to **Moonlight** or **Artemis** on devices at home or over WireGuard; the ports answer only private addresses. NVIDIA encodes with NVENC (Sunshine is compiled once per update for it).
+`dotfiles.features.streaming` runs **Sunshine** (the host Apollo is built on; Apollo itself is Windows-only) while you're in Game Mode, never on the desktop. Stream to **Moonlight** or **Artemis** on devices at home, over WireGuard, or from anywhere over **Tailscale** (`sudo tailscale up --accept-dns=false` once, then use the PC's 100.x address in Moonlight); the ports answer only private and Tailscale addresses. NVIDIA encodes with NVENC (Sunshine is compiled once per update for it).
 
 First time, on the desktop: `systemctl --user start sunshine`, open https://localhost:47990, create the login, pair your devices (PIN), then `systemctl --user stop sunshine`. Pairings are kept.
 

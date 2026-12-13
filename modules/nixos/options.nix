@@ -127,6 +127,12 @@ in
       description = "NextDNS profile ID for encrypted DNS. null uses Quad9.";
     };
 
+    network.tailscale = enabledByDefault ''
+      Tailscale, a private network between your devices (game streaming from
+      anywhere, SSH). Inactive until `sudo tailscale up --accept-dns=false`;
+      no logs are sent to Tailscale
+    '';
+
     features = {
       gaming = enabledByDefault "Steam, Proton-GE, gamescope and gamemode";
       hardening = enabledByDefault "kernel and network hardening";

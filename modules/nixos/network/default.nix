@@ -34,6 +34,16 @@ in
     settings.connection."ipv6.ip6-privacy" = 2;
   };
 
+  # Tailscale: your devices on one private network, from anywhere. The
+  # coordination server only sees which devices exist; traffic is end-to-end
+  # encrypted (WireGuard). Encrypted DNS stays in charge: log in with
+  # `sudo tailscale up --accept-dns=false` and use devices' 100.x addresses.
+  services.tailscale = lib.mkIf config.dotfiles.network.tailscale {
+    enable = true;
+    openFirewall = true; # UDP 41641: direct connections instead of relays
+    extraDaemonFlags = [ "--no-logs-no-support" ];
+  };
+
   services.resolved = {
     enable = true;
     settings.Resolve = {
