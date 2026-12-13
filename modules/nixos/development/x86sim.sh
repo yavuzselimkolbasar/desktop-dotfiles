@@ -76,7 +76,8 @@ running() {
 
 serving() { curl -fs -o /dev/null "$hub"; }
 
-start() {
+# The container, without starting x86Sim in it.
+container() {
   mkdir -p "$sandbox" "$shared"
   download
   image
@@ -100,6 +101,10 @@ start() {
       --workdir "$HOME" \
       "$image" sleep infinity >/dev/null
   fi
+}
+
+start() {
+  container
   if ! serving; then
     # Its output goes to a file in its home: a detached exec has no other log.
     # shellcheck disable=SC2016 # expanded inside the container
@@ -147,7 +152,7 @@ case ${1:-open} in
     exec podman exec --interactive "${tty[@]}" "$name" "$(launcher)" "$@"
     ;;
   shell)
-    start
+    container # works even when x86Sim itself fails to start
     exec podman exec --interactive --tty "$name" bash
     ;;
   logs) tail -n 200 "$sandbox/x86sim.log" 2>/dev/null || say "No log yet: start it with 'dots x86sim'." ;;
