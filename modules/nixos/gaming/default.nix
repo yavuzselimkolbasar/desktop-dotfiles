@@ -1,6 +1,32 @@
 { config, lib, pkgs, ... }:
 
 let
+  streaming = config.dotfiles.features.streaming;
+  nvidia = config.dotfiles.hardware.gpu == "nvidia";
+  privateV4 = "{ 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 }";
+  privateV6 = "{ fe80::/10, fc00::/7 }";
+
+  # Game Mode itself: what NixOS's gamescopeSession runs, plus Sunshine for
+  # the length of the session only.
+  gameModeSession = pkgs.writeShellScript "steam-game-mode" ''
+    ${lib.optionalString streaming ''
+      systemctl --user start sunshine.service
+      trap 'systemctl --user stop sunshine.service' EXIT
+    ''}
+    gamescope --steam --adaptive-sync -- steam -tenfoot -pipewire-dmabuf
+  '';
+  gameModeSessionFile =
+    (pkgs.writeTextDir "share/wayland-sessions/steam.desktop" ''
+      [Desktop Entry]
+      Name=Steam (Game Mode)
+      Comment=The Steam Deck interface
+      Exec=${gameModeSession}
+      Type=Application
+    '').overrideAttrs
+      (_: {
+        passthru.providedSessions = [ "steam" ];
+      });
+
   # Picks the session GDM starts at the next login, then ends this one.
   # AccountsService remembers it per user; failures just leave it unchanged.
   switchTo =
@@ -33,17 +59,47 @@ lib.mkIf config.dotfiles.features.gaming {
     extraCompatPackages = [ pkgs.proton-ge-bin ];
     protontricks.enable = true;
 
-    # Game Mode: the Steam Deck interface as its own session. Pick "Steam"
-    # with the gear on the login screen, or open "Game Mode" from the app grid;
-    # Steam's "Switch to Desktop" comes back to GNOME.
-    gamescopeSession = {
-      enable = true;
-      args = [ "--adaptive-sync" ];
-    };
     extraPackages = [ steamos-session-select ];
   };
 
+  # Game Mode: the Steam Deck interface as its own session. Pick "Steam (Game
+  # Mode)" with the gear on the login screen, or open "Game Mode" from the app
+  # grid; Steam's "Switch to Desktop" comes back to GNOME.
+  services.displayManager.sessionPackages = [ gameModeSessionFile ];
   environment.systemPackages = [ gameModeLauncher ];
+
+  # Streaming to Moonlight or Artemis (Apollo's client) while in Game Mode:
+  # Sunshine, the host Apollo is built on (Apollo itself is Windows-only).
+  # Started and stopped by the session above, never on the desktop.
+  services.sunshine = lib.mkIf streaming {
+    enable = true;
+    # NVENC on NVIDIA needs the CUDA build (compiled once per Sunshine update).
+    package = if nvidia then pkgs.sunshine.override { cudaSupport = true; } else pkgs.sunshine;
+    capSysAdmin = true; # screen capture straight from the GPU (KMS), which gamescope needs
+    autoStart = false;
+    openFirewall = false; # local network only, below
+    settings = {
+      sunshine_name = config.networking.hostName;
+      capture = "kms";
+      encoder = if nvidia then "nvenc" else "vaapi";
+      origin_web_ui_allowed = "pc"; # settings page only from this computer
+    };
+  };
+  # Not part of the desktop session: only Game Mode starts it.
+  systemd.user.services.sunshine = lib.mkIf streaming {
+    wantedBy = lib.mkForce [ ];
+    wants = lib.mkForce [ ];
+    partOf = lib.mkForce [ ];
+    after = lib.mkForce [ ];
+  };
+  # Moonlight's ports, from home and private networks only (WireGuard
+  # included); the settings page (47990) stays closed to the network.
+  networking.firewall.extraInputRules = lib.mkIf streaming ''
+    ip saddr ${privateV4} tcp dport { 47984, 47989, 48010 } accept
+    ip saddr ${privateV4} udp dport { 47998-48000, 48002, 48010 } accept
+    ip6 saddr ${privateV6} tcp dport { 47984, 47989, 48010 } accept
+    ip6 saddr ${privateV6} udp dport { 47998-48000, 48002, 48010 } accept
+  '';
 
   programs.gamescope.enable = true;
 

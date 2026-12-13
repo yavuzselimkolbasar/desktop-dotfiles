@@ -84,6 +84,35 @@ lib.mkIf sec.appFirewall {
           ];
         };
       };
+    }
+    # Sunshine sends the stream to Moonlight devices on local and private
+    # networks only; Game Mode has no prompt to ask.
+    // lib.optionalAttrs (config.dotfiles.features.gaming && config.dotfiles.features.streaming) {
+      "006-sunshine" = {
+        name = "006-sunshine";
+        enabled = true;
+        action = "allow";
+        duration = "always";
+        operator = {
+          type = "list";
+          operand = "list";
+          sensitive = false;
+          list = [
+            {
+              type = "regexp";
+              operand = "process.path";
+              sensitive = false;
+              data = "^/nix/store/[a-z0-9]{32}-sunshine-[^/]+/bin/sunshine$"; # the capability wrapper starts this
+            }
+            {
+              type = "regexp";
+              operand = "dest.ip";
+              sensitive = false;
+              data = "^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|fe80:|f[cd][0-9a-f]{2}:)";
+            }
+          ];
+        };
+      };
     };
   };
 }

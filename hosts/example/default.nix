@@ -53,6 +53,7 @@
     };
     features = {
       gaming = true;
+      streaming = true;
       hardening = true;
       autoUpgrade = true;
       development = true;

@@ -177,6 +177,12 @@ sudo nixos-rebuild switch --flake .#<hostname>
 
 ## Development
 
+### Streaming (Game Mode only)
+
+`dotfiles.features.streaming` runs **Sunshine** (the host Apollo is built on; Apollo itself is Windows-only) while you're in Game Mode, never on the desktop. Stream to **Moonlight** or **Artemis** on devices at home or over WireGuard; the ports answer only private addresses. NVIDIA encodes with NVENC (Sunshine is compiled once per update for it).
+
+First time, on the desktop: `systemctl --user start sunshine`, open https://localhost:47990, create the login, pair your devices (PIN), then `systemctl --user stop sunshine`. Pairings are kept.
+
 Each group is a switch in the host file (`dotfiles.features.*`), all on by default.
 
 | Group | What you get |

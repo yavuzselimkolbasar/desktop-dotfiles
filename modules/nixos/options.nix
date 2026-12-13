@@ -132,6 +132,12 @@ in
       hardening = enabledByDefault "kernel and network hardening";
       autoUpgrade = enabledByDefault "the weekly automatic update (applied on the next reboot)";
 
+      streaming = enabledByDefault ''
+        game streaming to Moonlight or Artemis with Sunshine (the host Apollo is
+        built on), running only while in Game Mode and reachable only from local
+        and private networks (needs gaming)
+      '';
+
       development = enabledByDefault ''
         developer tools: VSCodium with extensions, Git and GitHub CLI, direnv,
         Nix language tools, Podman and Distrobox for other distros' toolchains
