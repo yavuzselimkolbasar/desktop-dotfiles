@@ -43,8 +43,8 @@ jobs:
         run: |
           git add flake.lock docs/options.md
           if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git config user.name "Yavuz Selim"
+            git config user.email "112783581+yavuzselimkolbasar@users.noreply.github.com"
             git commit -m "Update flake.lock and option docs"
             git push
           fi

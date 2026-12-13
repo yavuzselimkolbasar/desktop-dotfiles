@@ -93,8 +93,8 @@ let
     # AI coding in the terminal and the editor. Local models come from Ollama
     # (modules/nixos/development), which Continue and OpenCode can use.
     ai = {
+      # Claude Code itself comes from programs.claude-code below.
       packages = with pkgs; [
-        claude-code
         opencode
         codex
         gemini-cli
@@ -170,6 +170,22 @@ lib.mkIf features.development {
       run install -Dm644 ${settings} "$settings"
     fi
   '';
+
+  # Claude Code. With the Apple group it also drives the iOS Simulator: the
+  # "x86sim" MCP server (taps, screen as text, install, launch, logs, tests)
+  # runs inside the simulator's container through `dots x86sim mcp`.
+  programs.claude-code = lib.mkIf features.ai {
+    enable = true;
+    mcpServers = lib.mkIf features.apple {
+      x86sim = {
+        command = "dots";
+        args = [
+          "x86sim"
+          "mcp"
+        ];
+      };
+    };
+  };
 
   # `cd` into a project with a .envrc / flake and its tools appear.
   programs.direnv = {

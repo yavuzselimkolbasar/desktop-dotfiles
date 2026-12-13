@@ -20,6 +20,8 @@ let
     "^/home/[^/]+/\\.cache/"
     "^/home/[^/]+/\\.local/share/Steam/"
     "^/home/[^/]+/\\.local/share/flatpak/"
+    "^/home/[^/]+/\\.local/share/containers/"
+    "^/home/[^/]+/\\.local/share/x86sim-sandbox/"
   ];
 
   restartOnFailure = {

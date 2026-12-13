@@ -163,6 +163,7 @@ lib.mkIf config.dotfiles.security.intrusionDetection {
             "/dev/shm/"
           ]})
           and not proc.exepath startswith "/tmp/.mount_"
+          and not proc.exepath startswith "/tmp/appimage_extracted_"
           and not user.name startswith "nixbld"
         '';
         output = "Program run from a download or temp folder (exe=%proc.exepath cmdline=%proc.cmdline user=%user.name parent=%proc.pname pid=%proc.pid)";

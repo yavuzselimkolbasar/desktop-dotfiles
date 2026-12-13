@@ -29,6 +29,7 @@ ${bold}dots${reset} — manage this NixOS system ${dim}(config: $FLAKE, host: $H
   ${bold}snapshots${reset}  list snapshots of /home (files are in /home/.snapshots)
   ${bold}backup${reset} ... offline backups: status, now, prepare DEVICE, password, open, close
   ${bold}windows${reset}    reboot into Windows once
+  ${bold}x86sim${reset} ...  Apple's iOS Simulator in its own container (x86sim help)
   ${bold}help${reset}       show this help
 EOF
 }
@@ -188,6 +189,14 @@ case ${1:-help} in
     ;;
   clean) nh clean all --keep-since 7d --keep 5 ;;
   windows) cmd_windows ;;
+  x86sim)
+    shift
+    if ! command -v dots-x86sim >/dev/null; then
+      echo "x86Sim needs dotfiles.features.apple and development." >&2
+      exit 1
+    fi
+    exec dots-x86sim "$@"
+    ;;
   help | -h | --help) usage ;;
   *)
     usage

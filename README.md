@@ -186,7 +186,9 @@ Each group is a switch in the host file (`dotfiles.features.*`), all on by defau
 | `ai` | **Claude Code**, OpenCode, Codex and Gemini CLIs; Claude Code and Continue extensions; **Ollama** on the GPU (Vulkan) for local models: `ollama pull qwen3-coder`, then pick it in Alpaca, Continue or OpenCode |
 | `apple` | **Swift 6**, SourceKit-LSP, swift-format, Swift and LLDB extensions; **xtool** builds, signs and installs iOS apps on a USB iPhone without a Mac (`xtool setup` once: Apple ID + an Xcode download); libimobiledevice, ideviceinstaller, ifuse |
 
-Xcode, the iOS Simulator and App Store submission still need macOS.
+**iOS Simulator** ([x86Sim](https://github.com/x86sim/x86sim), Apple's real simulator on Linux): `dots x86sim` downloads the official release (checked against its SHA256SUMS), starts it in a Podman container of its own and opens its hub at http://127.0.0.1:7380. The container runs as your user with no capabilities and sees only `~/.local/share/x86sim-sandbox` (its files, about 45 GB, kept out of snapshots and backups) and `~/Developer` (your projects, same path inside). Claude Code has it as the `x86sim` MCP server. `dots x86sim help` lists the rest. Apple's licence allows its simulators only on Apple computers; ship App Store builds from a macOS CI.
+
+Xcode itself still needs macOS.
 
 ## Security
 

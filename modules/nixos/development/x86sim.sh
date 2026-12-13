@@ -1,0 +1,164 @@
+# x86Sim (Apple's iOS Simulator on Linux, github.com/x86sim/x86sim) in a
+# container of its own. It sees only two folders of yours:
+#   ~/.local/share/x86sim-sandbox  its home: x86Sim, iOS, devices (about 45 GB)
+#   ~/Developer                    your projects, at the same path inside
+# Nothing else of your home (SSH keys, browser data, documents) is visible.
+#
+# Set by Nix: GPU (intel/amd/nvidia), IMAGE_CONTEXT (folder with the
+# Containerfile), IMAGE_TAG (changes when the Containerfile does).
+
+name=dots-x86sim
+sandbox="$HOME/.local/share/x86sim-sandbox"
+shared="$HOME/Developer"
+image="localhost/dots-x86sim:$IMAGE_TAG"
+hub="http://127.0.0.1:7380"
+repo="x86sim/x86sim"
+
+# Messages go to stderr: with `mcp`, stdout belongs to Claude Code.
+say() { printf '%s\n' "$*" >&2; }
+
+# x86Sim keeps itself updated at the first path; the second is the download
+# that starts it the first time. Paths are the container's ($HOME = sandbox).
+launcher() {
+  if [ -x "$sandbox/.local/share/x86sim/x86sim.AppImage" ]; then
+    echo "$HOME/.local/share/x86sim/x86sim.AppImage"
+  else
+    echo "$HOME/x86sim-first.AppImage"
+  fi
+}
+
+# The first download: the official release only, checked against its SHA256SUMS.
+download() {
+  if [ -x "$sandbox/.local/share/x86sim/x86sim.AppImage" ] || [ -x "$sandbox/x86sim-first.AppImage" ]; then
+    return
+  fi
+  say "Downloading x86Sim from github.com/$repo ..."
+  local tmp release app sums file
+  tmp=$(mktemp -d)
+  release=$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest")
+  app=$(jq -r '.assets[] | select(.name | test("^x86sim-.*-x86_64\\.AppImage$")) | .browser_download_url' <<<"$release")
+  sums=$(jq -r '.assets[] | select(.name == "SHA256SUMS") | .browser_download_url' <<<"$release")
+  case $app in
+    "https://github.com/$repo/releases/download/"*) ;;
+    *)
+      say "No x86Sim AppImage found in the latest official release."
+      rm -rf "$tmp"
+      exit 1
+      ;;
+  esac
+  file=${app##*/}
+  curl -fL --progress-bar -o "$tmp/$file" "$app"
+  curl -fsSL -o "$tmp/SHA256SUMS" "$sums"
+  if ! (cd "$tmp" && grep -E "[ *]$file\$" SHA256SUMS | sha256sum -c --quiet - >&2); then
+    say "The download doesn't match the release's checksum: not using it."
+    rm -rf "$tmp"
+    exit 1
+  fi
+  install -m 0755 "$tmp/$file" "$sandbox/x86sim-first.AppImage"
+  rm -rf "$tmp"
+  say "Verified $file."
+}
+
+image() {
+  if ! podman image exists "$image"; then
+    say "Preparing the container (once, about a minute)..."
+    podman build --quiet --tag "$image" "$IMAGE_CONTEXT" >/dev/null
+  fi
+}
+
+running() {
+  [ "$(podman inspect --format '{{.State.Running}}' "$name" 2>/dev/null)" = true ]
+}
+
+serving() { curl -fs -o /dev/null "$hub"; }
+
+start() {
+  mkdir -p "$sandbox" "$shared"
+  download
+  image
+  if ! running; then
+    podman rm --force "$name" >/dev/null 2>&1 || true
+    local gpu
+    case $GPU in
+      nvidia) gpu=nvidia.com/gpu=all ;; # through the NVIDIA container toolkit
+      *) gpu=/dev/dri ;;
+    esac
+    # Your user inside (not root), no capabilities, no privilege gain. The
+    # host network keeps the hub on 127.0.0.1 only and lets OpenSnitch see
+    # x86Sim's own connections.
+    podman run --detach --name "$name" \
+      --userns=keep-id --cap-drop=all --security-opt=no-new-privileges \
+      --network=host --shm-size=2g \
+      --device "$gpu" --device /dev/fuse \
+      --volume "$sandbox:$HOME" --volume "$shared:$shared" \
+      --volume /etc/localtime:/etc/localtime:ro \
+      --env HOME="$HOME" --env APPIMAGE_EXTRACT_AND_RUN=1 \
+      --workdir "$HOME" \
+      "$image" sleep infinity >/dev/null
+  fi
+  if ! serving; then
+    podman exec --detach "$name" "$(launcher)" serve >/dev/null
+    local i
+    for i in $(seq 90); do
+      serving && return
+      sleep 1
+    done
+    say "x86Sim hasn't answered on $hub yet: see 'dots x86sim logs'."
+    exit 1
+  fi
+}
+
+usage() {
+  cat >&2 <<EOF
+dots x86sim — Apple's iOS Simulator, in its own container
+
+  open        start it and open the hub in your browser (default)
+  mcp         MCP server for Claude Code (already set up as "x86sim")
+  cli ARGS    run an x86sim command inside, e.g. cli device models
+  shell       a shell inside the container
+  logs        the container's output
+  stop        stop it (devices and downloads are kept)
+  delete      remove it and everything it downloaded (about 45 GB)
+
+Its files: $sandbox
+Your projects (shared with it): $shared
+EOF
+}
+
+case ${1:-open} in
+  open | start)
+    start
+    say "x86Sim is running: $hub"
+    xdg-open "$hub" >/dev/null 2>&1 &
+    ;;
+  mcp)
+    start
+    exec podman exec --interactive "$name" "$(launcher)" mcp
+    ;;
+  cli)
+    shift
+    start
+    if [ -t 0 ]; then tty=(--tty); else tty=(); fi
+    exec podman exec --interactive "${tty[@]}" "$name" "$(launcher)" "$@"
+    ;;
+  shell)
+    start
+    exec podman exec --interactive --tty "$name" bash
+    ;;
+  logs) podman logs "$name" ;;
+  stop) podman stop --time 10 "$name" >/dev/null && say "Stopped." ;;
+  delete)
+    read -r -p "Delete x86Sim, its iOS downloads and every simulated device? Type yes: " answer
+    if [ "$answer" = yes ]; then
+      podman rm --force "$name" >/dev/null 2>&1 || true
+      podman image rm --force "$image" >/dev/null 2>&1 || true
+      find "$sandbox" -mindepth 1 -delete
+      say "Deleted. ~/Developer was not touched."
+    fi
+    ;;
+  help | -h | --help) usage ;;
+  *)
+    usage
+    exit 1
+    ;;
+esac

@@ -65,7 +65,8 @@
             ${./modules/nixos/tools/dots.sh} \
             ${./modules/nixos/security/alert.sh} \
             ${./modules/nixos/security/alert-watch.sh} \
-            ${./modules/home/flatpak-audit.sh}
+            ${./modules/home/flatpak-audit.sh} \
+            ${./modules/nixos/development/x86sim.sh}
           touch $out
         '';
 
