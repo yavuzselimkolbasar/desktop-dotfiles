@@ -19,7 +19,7 @@ let
 
     media = [
       "org.gnome.Showtime" # GNOME's video player
-      "org.kde.audiotube"
+      "dev.diegovsky.Riff" # Spotify (Premium), native GTK app written in Rust
     ];
 
     system = [

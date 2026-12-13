@@ -7,7 +7,7 @@
         "org.gnome.Nautilus.desktop"
         "com.brave.Browser.desktop"
         "dev.vencord.Vesktop.desktop"
-        "org.kde.audiotube.desktop"
+        "dev.diegovsky.Riff.desktop"
         "page.kramo.Cartridges.desktop"
       ];
       last-selected-power-profile = "performance";
