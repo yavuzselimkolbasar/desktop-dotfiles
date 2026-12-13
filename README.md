@@ -55,7 +55,7 @@ Gaming, development and privacy out of the box, with every setting in one declar
 | Command | Does |
 |---|---|
 | `dots switch` | apply the configuration now (`dots boot`: on the next reboot) |
-| `dots update` | update everything (system, kernel, apps) and apply it |
+| `dots update` | take the latest configuration from GitHub, update everything (system, kernel, apps) and apply it |
 | `dots edit` | edit this machine's settings, then apply them |
 | `dots doctor` | health and security report |
 | `dots security` | the state of every security layer, recent alerts, quarantine |
@@ -66,7 +66,7 @@ Gaming, development and privacy out of the box, with every setting in one declar
 | `dots windows` | reboot into Windows once (also <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>W</kbd>) |
 | `dots clean` | delete old system versions |
 
-Your configuration lives in `/etc/nixos`, a git repository. Updates run by themselves every week and apply at the next reboot; your computer never restarts on its own.
+Your configuration lives in `/etc/nixos`, a git repository. Updates take the latest configuration from GitHub (`dotfiles.source`), always keeping your own `hosts/<name>` folder; the previous state stays on the branch `before-update`. They run by themselves every week and apply at the next reboot; your computer never restarts on its own.
 
 ### Common changes
 

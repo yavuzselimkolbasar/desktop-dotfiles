@@ -63,6 +63,7 @@
           shellcheck --shell=bash \
             ${./installer/install.sh} \
             ${./modules/nixos/tools/dots.sh} \
+            ${./modules/nixos/tools/sync.sh} \
             ${./modules/nixos/security/alert.sh} \
             ${./modules/nixos/security/alert-watch.sh} \
             ${./modules/home/flatpak-audit.sh} \

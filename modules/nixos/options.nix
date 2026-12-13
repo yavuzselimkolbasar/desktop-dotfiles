@@ -11,6 +11,23 @@ let
 in
 {
   options.dotfiles = {
+    source = {
+      repository = mkOption {
+        type = types.nullOr types.str;
+        default = "https://github.com/yavuzselimkolbasar/desktop-dotfiles";
+        description = ''
+          Git repository that `dots update` and the weekly update take the
+          configuration from. This machine's own folder (hosts/<name>) is always
+          kept. null: only update the flake inputs, never the configuration.
+        '';
+      };
+      branch = mkOption {
+        type = types.str;
+        default = "main";
+        description = "Branch of the repository to follow.";
+      };
+    };
+
     user = {
       name = mkOption {
         type = types.strMatching "[a-z_][a-z0-9_-]{0,31}";

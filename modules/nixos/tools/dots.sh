@@ -19,7 +19,7 @@ ${bold}dots${reset} — manage this NixOS system ${dim}(config: $FLAKE, host: $H
 
   ${bold}switch${reset}     apply the configuration now
   ${bold}boot${reset}       apply it on the next reboot
-  ${bold}update${reset}     update all inputs (nixpkgs, kernel, ...) and switch
+  ${bold}update${reset}     take the latest configuration from GitHub, update all inputs (nixpkgs, kernel, ...) and switch
   ${bold}edit${reset}       edit this machine's settings, then switch
   ${bold}doctor${reset}     check security and health (Secure Boot, encryption, DNS, ...)
   ${bold}clean${reset}      delete old generations and unused packages
@@ -172,6 +172,8 @@ case ${1:-help} in
   switch) nh os switch "$FLAKE" ;;
   boot) nh os boot "$FLAKE" ;;
   update)
+    # The configuration from GitHub first (keeps hosts/$HOST), then the inputs.
+    if [ -n "$SYNC" ]; then sudo "$SYNC"; fi
     sudo nix flake update --flake "$FLAKE"
     nh os switch "$FLAKE"
     ;;
