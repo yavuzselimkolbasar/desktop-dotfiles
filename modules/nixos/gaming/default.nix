@@ -9,10 +9,10 @@ let
   # Game Mode itself: what NixOS's gamescopeSession runs, plus Sunshine for
   # the length of the session only.
   gameModeSession = pkgs.writeShellScript "steam-game-mode" ''
-    # Logging out of the desktop doesn't end Steam. A Steam left running there
-    # would take over this session's start command ("Steam is already
-    # running") and Game Mode would close at once. Close it first, and force
-    # it if it hangs.
+    # Only one Steam can run. A desktop Steam (still open, or left over after
+    # a logout) would take over this session's start command ("Steam is
+    # already running") and Game Mode would close at once. Close it first, and
+    # force it if it hangs.
     uid=$(${pkgs.coreutils}/bin/id -u)
     if ${pkgs.procps}/bin/pgrep -u "$uid" -x steam >/dev/null; then
       steam -shutdown || true
@@ -53,19 +53,47 @@ let
       ${quit}
     '';
 
-  # Steam's "Switch to Desktop" button runs steamos-session-select.
+  # Steam's "Switch to Desktop" button runs steamos-session-select: Steam
+  # closes, which ends Game Mode and shows the desktop again (or, when Game
+  # Mode was picked on the login screen, makes the next login the desktop).
   steamos-session-select = pkgs.writeShellScriptBin "steamos-session-select" ''
     exec ${switchTo "gnome" "steam -shutdown"}
   '';
 
-  # App grid entry on the desktop: log out into Game Mode.
+  # Game Mode from the desktop runs on its own screen (virtual terminal 8),
+  # next to the desktop instead of replacing it: no logout, no login screen,
+  # and the desktop with its open windows is still there when you come back.
+  user = config.dotfiles.user.name;
+  vt = "8";
+  rememberDesktop = pkgs.writeShellScript "game-mode-remember" ''
+    ${pkgs.coreutils}/bin/cat /sys/class/tty/tty0/active > /run/game-mode-return
+  '';
+  backToDesktop = pkgs.writeShellScript "game-mode-return" ''
+    vt=$(${pkgs.coreutils}/bin/cat /run/game-mode-return 2>/dev/null || true)
+    vt=''${vt#tty}
+    if [[ $vt =~ ^[0-9]+$ ]] && [ "$vt" != ${vt} ]; then
+      exec ${pkgs.kbd}/bin/chvt "$vt"
+    fi
+  '';
+
+  # App grid entry on the desktop: start Game Mode, or bring it back to the
+  # front if it is already running.
+  enterGameMode = pkgs.writeShellScript "enter-game-mode" ''
+    if ${pkgs.systemd}/bin/systemctl is-active --quiet game-mode.service; then
+      for s in $(${pkgs.systemd}/bin/loginctl list-sessions --no-legend | ${pkgs.gawk}/bin/awk '{ print $1 }'); do
+        if [ "$(${pkgs.systemd}/bin/loginctl show-session "$s" -p VTNr --value)" = ${vt} ]; then
+          exec ${pkgs.systemd}/bin/loginctl activate "$s"
+        fi
+      done
+    fi
+    exec ${pkgs.systemd}/bin/systemctl start --no-block game-mode.service
+  '';
   gameModeLauncher = pkgs.makeDesktopItem {
     name = "steam-game-mode";
     desktopName = "Game Mode";
-    comment = "Switch to the Steam Deck interface (logs out of the desktop)";
+    comment = "Switch to the Steam Deck interface; Steam's \"Switch to Desktop\" comes back";
     icon = "steam";
-    # Steam is asked to close first, so it can save and sync before the logout.
-    exec = toString (switchTo "steam" "${pkgs.procps}/bin/pgrep -u \"$(${pkgs.coreutils}/bin/id -u)\" -x steam >/dev/null && steam -shutdown; ${pkgs.gnome-session}/bin/gnome-session-quit --logout --no-prompt");
+    exec = toString enterGameMode;
     categories = [ "Game" ];
   };
 in
@@ -78,11 +106,68 @@ lib.mkIf config.dotfiles.features.gaming {
     extraPackages = [ steamos-session-select ];
   };
 
-  # Game Mode: the Steam Deck interface as its own session. Pick "Steam (Game
-  # Mode)" with the gear on the login screen, or open "Game Mode" from the app
-  # grid; Steam's "Switch to Desktop" comes back to GNOME.
+  # Game Mode: the Steam Deck interface. Open "Game Mode" from the app grid;
+  # Steam's "Switch to Desktop" closes it and shows the desktop again. It can
+  # also be picked as a session with the gear on the login screen.
   services.displayManager.sessionPackages = [ gameModeSessionFile ];
   environment.systemPackages = [ gameModeLauncher ];
+
+  # The Game Mode screen: a login session of its own on virtual terminal 8,
+  # started without a password because you are already logged in on the
+  # desktop (only you may start it, below).
+  systemd.services.game-mode = {
+    description = "Steam Game Mode";
+    after = [
+      "systemd-user-sessions.service"
+      "systemd-logind.service"
+    ];
+    wants = [ "systemd-logind.service" ];
+    conflicts = [ "getty@tty${vt}.service" ];
+    restartIfChanged = false; # never pull you out of a game on an update
+    environment = {
+      XDG_SESSION_TYPE = "wayland";
+      XDG_SESSION_CLASS = "user";
+      XDG_SESSION_DESKTOP = "gamescope";
+    };
+    path = [
+      "/run/wrappers"
+      "/etc/profiles/per-user/${user}"
+      "/run/current-system/sw"
+    ];
+    serviceConfig = {
+      User = user;
+      PAMName = "game-mode";
+      TTYPath = "/dev/tty${vt}";
+      TTYReset = true;
+      TTYVHangup = true;
+      TTYVTDisallocate = true;
+      StandardInput = "tty";
+      StandardOutput = "journal";
+      StandardError = "journal";
+      UtmpIdentifier = "%n";
+      UtmpMode = "user";
+      # As root ("+"): remember the desktop's screen and switch to this one
+      # first, so the session is in front when gamescope takes the display.
+      ExecStartPre = [
+        "+${rememberDesktop}"
+        "+${pkgs.kbd}/bin/chvt ${vt}"
+      ];
+      ExecStart = gameModeSession;
+      ExecStopPost = "+${backToDesktop}";
+    };
+  };
+  security.pam.services.game-mode.startSession = true;
+
+  # Only the desktop user may start, stop or restart Game Mode, without a password.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function (action, subject) {
+      if (action.id == "org.freedesktop.systemd1.manage-units" &&
+          action.lookup("unit") == "game-mode.service" &&
+          subject.user == "${user}") {
+        return polkit.Result.YES;
+      }
+    });
+  '';
 
   # Streaming to Moonlight or Artemis (Apollo's client) while in Game Mode:
   # Sunshine, the host Apollo is built on (Apollo itself is Windows-only).

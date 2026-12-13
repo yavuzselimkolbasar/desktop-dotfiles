@@ -332,7 +332,7 @@ cat >"$host_dir/default.nix" <<EOF
     security = {
       antivirus = {
         enable = true;
-        realtime = true; # scan Downloads, Desktop, Documents when opened
+        realtime = true; # scan files in your home folder when opened
       };
       appFirewall = true; # OpenSnitch: ask before programs go online
       intrusionDetection = true; # Falco

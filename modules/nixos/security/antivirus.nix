@@ -1,5 +1,5 @@
-# ClamAV. Real-time: clamonacc scans files in the chosen home folders when they
-# are opened, blocks infected ones and moves them to quarantine. Scheduled:
+# ClamAV. Real-time: clamonacc scans files anywhere in the home folder when
+# they are opened, blocks infected ones and moves them to quarantine. Scheduled:
 # a full scan once a week. Signatures update every 4 hours. Detections are
 # reported by dots-alert-watch (alerts.nix).
 { config, lib, ... }:
@@ -25,6 +25,15 @@ let
     "^/home/[^/]+/\\.local/share/x86sim-sandbox/"
   ];
 
+  # The same, for real-time protection, relative to the home folder.
+  onAccessSkipped = [
+    ".cache"
+    ".local/share/Steam/steamapps"
+    ".local/share/flatpak"
+    ".local/share/containers"
+    ".local/share/x86sim-sandbox"
+  ];
+
   restartOnFailure = {
     # The first start can come before the signatures are downloaded.
     Restart = "on-failure";
@@ -47,7 +56,11 @@ lib.mkIf cfg.enable {
       ExcludePath = excluded;
     }
     // lib.optionalAttrs cfg.realtime {
-      OnAccessIncludePath = map (folder: "${home}/${folder}") cfg.realtimeFolders;
+      OnAccessIncludePath = home;
+      # Plain folder paths here (no patterns): machine-managed data that is
+      # opened constantly or is huge, where scanning would only slow things down.
+      OnAccessExcludePath = map (folder: "${home}/${folder}") (onAccessSkipped ++ cfg.realtimeExclude);
+      OnAccessExcludeUname = "clamav"; # the scanner opening files itself
       OnAccessPrevention = true; # opening waits for the scan; infected files are denied
       OnAccessExtraScanning = true; # also catches files created or moved in
       OnAccessMaxFileSize = "100M";
@@ -87,15 +100,9 @@ lib.mkIf cfg.enable {
       user = "root";
       group = "root";
     };
-  }
-  # Real-time folders must exist before clamonacc starts watching them.
-  // lib.listToAttrs (
-    map (folder: {
-      name = "${home}/${folder}";
-      value.d = {
-        inherit user; # existing folders keep their mode
-        group = "users";
-      };
-    }) (lib.optionals cfg.realtime cfg.realtimeFolders)
-  );
+  };
+
+  # Watching the whole home folder needs one inotify watch per folder; the
+  # usual limit can run out with big projects or game libraries.
+  boot.kernel.sysctl."fs.inotify.max_user_watches" = lib.mkIf cfg.realtime (lib.mkDefault 1048576);
 }

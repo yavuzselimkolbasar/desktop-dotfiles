@@ -168,17 +168,15 @@ in
       antivirus = {
         enable = enabledByDefault "ClamAV with signature updates every 4 hours and a weekly full scan (uses about 1.5 GB of RAM)";
         realtime = enabledByDefault ''
-          real-time protection: files in the folders below are scanned when
+          real-time protection: every file in your home folder is scanned when
           opened, and infected ones are blocked and moved to quarantine
+          (caches, installed games, Flatpak apps and containers excepted)
         '';
-        realtimeFolders = mkOption {
+        realtimeExclude = mkOption {
           type = types.listOf types.str;
-          default = [
-            "Downloads"
-            "Desktop"
-            "Documents"
-          ];
-          description = "Folders in the user's home scanned on access. Large game folders here would slow loading.";
+          default = [ ];
+          example = [ "Developer/big-project/node_modules" ];
+          description = "More folders in your home folder, relative to it, that real-time protection skips (e.g. huge build folders that would slow down).";
         };
       };
       appFirewall = enabledByDefault ''

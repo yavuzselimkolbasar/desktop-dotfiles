@@ -92,7 +92,7 @@ Every layer is a switch under `dotfiles.security` and is on by default. All find
 |---|---|
 | **Inbound firewall** (nftables) | Drops everything unsolicited. GSConnect answers only the local network; game streaming only private networks and Tailscale. |
 | **App firewall** (OpenSnitch) | Asks the first time a program connects anywhere; denies it if you don't answer. Rules are tied to the program's exact path and checksum. |
-| **Antivirus** (ClamAV) | Scans Downloads, Desktop and Documents when files are opened, plus a weekly full scan. Infected files are blocked and quarantined. |
+| **Antivirus** (ClamAV) | Scans every file in your home folder when it is opened (caches and installed games excepted), plus a weekly full scan. Infected files are blocked and quarantined. |
 | **Intrusion detection** (Falco) | Watches for info-stealers, persistence and dropped payloads. Trusted programs are recognised by their real package, not just their name. |
 | **Ransomware traps** | Hidden decoy files. A program that changes one is **paused at once**, along with the programs it started. |
 | **Credential honeypots** | Fake cloud keys, SSH keys, wallets and git tokens. A program that opens one is **paused at once**. |
