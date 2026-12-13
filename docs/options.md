@@ -1005,6 +1005,50 @@ true
 
 
 
+## dotfiles\.source\.branch
+
+
+
+Branch of the repository to follow\.
+
+
+
+*Type:*
+string
+
+
+
+*Default:*
+
+```nix
+"main"
+```
+
+
+
+## dotfiles\.source\.repository
+
+
+
+Git repository that ` dots update ` and the weekly update take the
+configuration from\. This machine’s own folder (hosts/\<name>) is always
+kept\. null: only update the flake inputs, never the configuration\.
+
+
+
+*Type:*
+null or string
+
+
+
+*Default:*
+
+```nix
+"https://github.com/yavuzselimkolbasar/desktop-dotfiles"
+```
+
+
+
 ## dotfiles\.user\.fullName
 
 
