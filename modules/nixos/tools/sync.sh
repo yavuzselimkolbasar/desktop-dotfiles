@@ -8,7 +8,7 @@
 
 say() { printf '%s\n' "$*" >&2; }
 
-cd "$FLAKE"
+cd "$FLAKE" || exit 1
 
 if [ ! -d "hosts/$HOST" ]; then
   say "hosts/$HOST is missing in $FLAKE: not updating the configuration."

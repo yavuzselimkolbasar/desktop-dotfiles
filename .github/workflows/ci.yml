@@ -24,6 +24,15 @@ jobs:
       - uses: actions/checkout@v5
       - uses: cachix/install-nix-action@v31
 
+      # Real machines (username, NextDNS ID, disk, hardware) live only in
+      # /etc/nixos on each computer; this public repository has the example.
+      - name: No personal machine folders
+        run: |
+          if [ "$(ls hosts)" != example ]; then
+            echo "::error::hosts/ may only contain example; a real machine's folder must never be pushed."
+            exit 1
+          fi
+
       - name: Lock flake inputs
         run: |
           nix flake lock
