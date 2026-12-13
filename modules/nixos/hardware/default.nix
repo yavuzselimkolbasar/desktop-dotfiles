@@ -5,5 +5,6 @@
     ./audio.nix
     ./storage.nix
     ./peripherals.nix
+    ./hyperv.nix
   ];
 }
