@@ -5,7 +5,7 @@
     "org/gnome/shell" = {
       favorite-apps = [
         "org.gnome.Nautilus.desktop"
-        "com.brave.Browser.desktop"
+        "brave-origin.desktop"
         "dev.vencord.Vesktop.desktop"
         "dev.diegovsky.Riff.desktop"
         "page.kramo.Cartridges.desktop"

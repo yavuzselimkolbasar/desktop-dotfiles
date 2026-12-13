@@ -5,7 +5,6 @@
 let
   groups = {
     internet = [
-      "com.brave.Browser"
       "org.gnome.Epiphany"
       "dev.vencord.Vesktop" # Discord, open source: screen sharing with audio on Wayland
       "org.qbittorrent.qBittorrent"

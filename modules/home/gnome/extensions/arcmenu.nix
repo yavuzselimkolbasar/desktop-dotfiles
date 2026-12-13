@@ -12,7 +12,7 @@ let
     "codium.desktop"
     "io.ente.auth.desktop"
     "com.bitwarden.desktop.desktop"
-    "com.brave.Browser.desktop"
+    "brave-origin.desktop"
     "dev.vencord.Vesktop.desktop"
     "steam.desktop"
     "page.kramo.Cartridges.desktop"

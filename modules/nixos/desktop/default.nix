@@ -12,9 +12,16 @@ in
   services.gnome.gnome-remote-desktop.enable = false; # one less listening service
   services.gnome.sushi.enable = true; # Space previews a file in Files
 
-  # Folders open in Files, not in VSCodium (which also says it opens them).
-  # A default you pick yourself in Settings still wins.
-  xdg.mime.defaultApplications."inode/directory" = "org.gnome.Nautilus.desktop";
+  # Folders open in Files, not in VSCodium (which also says it opens them);
+  # links and web pages in Brave Origin. A default you pick yourself in
+  # Settings still wins.
+  xdg.mime.defaultApplications = {
+    "inode/directory" = "org.gnome.Nautilus.desktop";
+    "x-scheme-handler/http" = "brave-origin.desktop";
+    "x-scheme-handler/https" = "brave-origin.desktop";
+    "text/html" = "brave-origin.desktop";
+    "application/xhtml+xml" = "brave-origin.desktop";
+  };
 
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour
