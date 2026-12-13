@@ -453,6 +453,38 @@ true
 
 
 
+## dotfiles\.features\.streaming
+
+
+
+Whether to enable game streaming to Moonlight or Artemis with Sunshine (the host Apollo is
+built on), running only while in Game Mode and reachable only from local
+and private networks (needs gaming)
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
 ## dotfiles\.hardware\.cpu
 
 
