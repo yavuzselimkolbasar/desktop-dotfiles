@@ -181,7 +181,7 @@ Each group is a switch in the host file (`dotfiles.features.*`), all on by defau
 
 | Group | What you get |
 |---|---|
-| `development` | **VSCodium** (VS Code without Microsoft telemetry), native, with Nix, Git (GitLens), YAML, TOML, direnv and EditorConfig extensions and the Adwaita theme; settings are written once, then yours to change. `gh`, `lazygit`, `ripgrep`, `fd`, `jq`, direnv + nix-direnv, Podman (`docker` works) and **Distrobox** for any distro's toolchain, nix-ld for prebuilt binaries |
+| `development` | **VSCodium** (VS Code without Microsoft telemetry), native, with Nix, Git (GitLens), YAML, TOML, direnv and EditorConfig extensions and the Adwaita theme; settings are written once, then yours to change. `gh`, `lazygit`, `ripgrep`, `fd`, `jq`, direnv + nix-direnv, Podman (`docker` works) and **Distrobox** for any distro's toolchain, no nix-ld (prebuilt binaries don't run: a malware barrier; use Distrobox for those) |
 | `roblox` | **Roblox Studio** through Vinegar, **Rojo** (sync VSCodium ↔ Studio: `rojo plugin install` once, then `rojo serve`), Wally, Luau, luau-lsp, StyLua, Selene, Lune, darklua; Luau and StyLua extensions |
 | `ai` | **Claude Code**, OpenCode, Codex and Gemini CLIs; Claude Code and Continue extensions; **Ollama** on the GPU (Vulkan) for local models: `ollama pull qwen3-coder`, then pick it in Alpaca, Continue or OpenCode |
 | `apple` | **Swift 6**, SourceKit-LSP, swift-format, Swift and LLDB extensions; **xtool** builds, signs and installs iOS apps on a USB iPhone without a Mac (`xtool setup` once: Apple ID + an Xcode download); libimobiledevice, ideviceinstaller, ifuse |

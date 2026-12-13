@@ -32,6 +32,7 @@ let
     ];
 
     utilities = [
+      filezilla # built from source by NixOS (the Flathub one isn't from its developers)
       obs-studio
       easyeffects
       pavucontrol

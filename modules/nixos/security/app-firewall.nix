@@ -5,7 +5,8 @@
 # allowed below.
 #
 # Rules match the program's exact Nix store path, so a lookalike binary can't
-# borrow them; NixOS rewrites them on every rebuild.
+# borrow them; NixOS rewrites them on every rebuild. Steam is the exception:
+# its folders are allowed as a whole, for Game Mode (005-steam).
 { config, lib, ... }:
 
 let
@@ -25,6 +26,7 @@ let
   };
 
   systemd = config.systemd.package;
+  home = "/home/${config.dotfiles.user.name}";
 in
 lib.mkIf sec.appFirewall {
   services.opensnitch = {
@@ -61,6 +63,27 @@ lib.mkIf sec.appFirewall {
     }
     // lib.optionalAttrs sec.antivirus.enable {
       "004-clamav" = allowPath "004-clamav" "${config.services.clamav.package}/bin/freshclam";
+    }
+    # Steam, its games and Proton always get network: in Game Mode there is no
+    # desktop to show the prompt, and a game would just fail to connect.
+    # Anything else (other launchers, tools) still asks.
+    // lib.optionalAttrs config.dotfiles.features.gaming {
+      "005-steam" = {
+        name = "005-steam";
+        enabled = true;
+        action = "allow";
+        duration = "always";
+        operator = {
+          type = "regexp";
+          operand = "process.path";
+          sensitive = false;
+          data = lib.concatStringsSep "|" [
+            "^${lib.escapeRegex home}/\\.local/share/Steam/" # Steam, its runtime, Valve's Proton, games
+            "/steamapps/common/" # games in other Steam libraries
+            "^/nix/store/[a-z0-9]{32}-proton-ge-bin" # Proton-GE
+          ];
+        };
+      };
     };
   };
 }

@@ -20,7 +20,6 @@ let
     development = [
       "com.jeffser.Alpaca"
       "com.termius.Termius"
-      "org.filezillaproject.Filezilla"
     ];
 
     media = [
@@ -96,7 +95,6 @@ in
 
         # Tools that genuinely work on arbitrary files.
         "io.github.kolunmi.Bazaar"."Session Bus Policy"."org.freedesktop.Flatpak" = "talk"; # app store
-        "org.filezillaproject.Filezilla".Context.filesystems = [ "home" ];
         "com.termius.Termius".Context.filesystems = [ "~/.ssh:ro" ];
       }
       // lib.optionalAttrs features.gaming (

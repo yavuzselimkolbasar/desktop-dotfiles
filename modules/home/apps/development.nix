@@ -10,6 +10,8 @@
 
 let
   features = osConfig.dotfiles.features;
+  # Stable path of this user's packages (a store path would change on update).
+  bin = name: "/etc/profiles/per-user/${osConfig.dotfiles.user.name}/bin/${name}";
   theme = import ../../theme.nix pkgs;
   inherit (pkgs) vscode-extensions;
 
@@ -136,7 +138,7 @@ let
 
   # Starting settings, written once: change anything in VSCodium afterwards
   # and it sticks (a Nix-managed settings file would be read-only).
-  settings = (pkgs.formats.json { }).generate "vscodium-settings.json" {
+  settings = (pkgs.formats.json { }).generate "vscodium-settings.json" ({
     "workbench.colorTheme" = "Adwaita Dark";
     "window.titleBarStyle" = "custom";
     "window.commandCenter" = true;
@@ -152,7 +154,13 @@ let
     "nix.enableLanguageServer" = true;
     "nix.serverPath" = "nil";
     "nix.serverSettings".nil.formatting.command = [ "nixfmt" ];
-  };
+  }
+  # The extensions' own downloaded binaries can't run on NixOS (no nix-ld):
+  # they use the nixpkgs builds instead.
+  // lib.optionalAttrs features.roblox {
+    "luau-lsp.server.path" = bin "luau-lsp";
+    "stylua.styluaPath" = bin "stylua";
+  });
 in
 lib.mkIf features.development {
   home.packages = collect "packages";

@@ -51,9 +51,10 @@ lib.mkMerge [
       defaultNetwork.settings.dns_enabled = true;
     };
 
-    # Prebuilt Linux programs (editor extensions, npm and pip binaries, SDKs)
-    # expect a normal /lib loader; nix-ld provides one.
-    programs.nix-ld.enable = true;
+    # No nix-ld on purpose: NixOS can't run random downloaded Linux binaries,
+    # which stops a lot of malware too. Editor extensions use the nixpkgs
+    # builds of their tools (modules/home/apps/development.nix); prebuilt
+    # toolchains go in a Distrobox container.
   })
 
   # Local models served on 127.0.0.1:11434 for Alpaca, Continue and OpenCode.
