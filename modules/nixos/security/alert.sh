@@ -15,6 +15,12 @@ esac
 logger -t dots-alert -p "auth.$priority" -- "$title: $body"
 
 uid=$(id -u "$USER_NAME" 2>/dev/null) || exit 0
+
+# The body can carry file names and command lines chosen by malware: shown as
+# plain text, never as notification markup.
+body=${body//&/'&amp;'}
+body=${body//</'&lt;'}
+body=${body//>/'&gt;'}
 bus=/run/user/$uid/bus
 [ -S "$bus" ] || exit 0
 

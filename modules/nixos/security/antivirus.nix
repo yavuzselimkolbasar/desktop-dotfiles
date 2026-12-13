@@ -1,6 +1,6 @@
 # ClamAV. Real-time: clamonacc scans files in the chosen home folders when they
 # are opened, blocks infected ones and moves them to quarantine. Scheduled:
-# a full scan once a week. Signatures update every hour. Detections are
+# a full scan once a week. Signatures update every 4 hours. Detections are
 # reported by dots-alert-watch (alerts.nix).
 { config, lib, ... }:
 
@@ -10,7 +10,8 @@ let
   home = "/home/${user}";
   quarantine = "/var/lib/clamav/quarantine";
 
-  # Never scanned: snapshots (copies of /home), caches, game files.
+  # Never scanned: snapshots (copies of /home), caches, installed games (the
+  # rest of Steam's folder is: programs there get network in Game Mode).
   excluded = [
     "^/proc/"
     "^/sys/"
@@ -18,7 +19,7 @@ let
     "^/\\.snapshots/"
     "^/home/\\.snapshots/"
     "^/home/[^/]+/\\.cache/"
-    "^/home/[^/]+/\\.local/share/Steam/"
+    "^/home/[^/]+/\\.local/share/Steam/steamapps/"
     "^/home/[^/]+/\\.local/share/flatpak/"
     "^/home/[^/]+/\\.local/share/containers/"
     "^/home/[^/]+/\\.local/share/x86sim-sandbox/"
@@ -32,7 +33,12 @@ let
 in
 lib.mkIf cfg.enable {
   services.clamav = {
-    updater.enable = true;
+    updater = {
+      enable = true;
+      # Each update makes the scanner reload its 1 GB database: every 4 hours
+      # is fresh enough without the hourly CPU and memory spikes.
+      interval = "*-*-* 00/4:00:00";
+    };
 
     daemon.enable = true;
     daemon.settings = {

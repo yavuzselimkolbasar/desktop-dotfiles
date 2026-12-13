@@ -166,7 +166,7 @@ in
     # `journalctl -t dots-alert`, summarised by `dots security`.
     security = {
       antivirus = {
-        enable = enabledByDefault "ClamAV with daily signature updates and a weekly full scan (uses about 1.5 GB of RAM)";
+        enable = enabledByDefault "ClamAV with signature updates every 4 hours and a weekly full scan (uses about 1.5 GB of RAM)";
         realtime = enabledByDefault ''
           real-time protection: files in the folders below are scanned when
           opened, and infected ones are blocked and moved to quarantine

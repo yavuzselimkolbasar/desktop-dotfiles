@@ -10,6 +10,11 @@ in
   services.desktopManager.gnome.enable = true;
   services.gnome.core-apps.enable = false; # apps are chosen in modules/home/apps
   services.gnome.gnome-remote-desktop.enable = false; # one less listening service
+  services.gnome.sushi.enable = true; # Space previews a file in Files
+
+  # Folders open in Files, not in VSCodium (which also says it opens them).
+  # A default you pick yourself in Settings still wins.
+  xdg.mime.defaultApplications."inode/directory" = "org.gnome.Nautilus.desktop";
 
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour

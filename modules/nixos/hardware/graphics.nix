@@ -22,20 +22,19 @@ in
     package = config.boot.kernelPackages.nvidiaPackages.stable;
   };
 
-  # Early KMS: the splash and LUKS prompt run at native resolution.
+  # Early KMS: the splash and LUKS prompt run at native resolution. (nvidia_uvm,
+  # for CUDA and NVENC, loads later when first needed.)
   boot.initrd.kernelModules = lib.mkIf isNvidia [
     "nvidia"
     "nvidia_modeset"
-    "nvidia_uvm"
     "nvidia_drm"
   ];
 
   # PAT memory mapping: faster CPU-GPU transfers than the old MTRR path.
   boot.extraModprobeConfig = lib.mkIf isNvidia "options nvidia NVreg_UsePageAttributeTable=1";
 
-  # Video decoding on the GPU (VA-API) for native apps: less CPU, less heat.
-  hardware.graphics.extraPackages = lib.mkIf isNvidia [ pkgs.nvidia-vaapi-driver ];
-
+  # Video decoding on the GPU (VA-API) for native apps comes from
+  # hardware.nvidia.videoAcceleration (on by default): less CPU, less heat.
   environment.sessionVariables = lib.mkIf isNvidia {
     LIBVA_DRIVER_NAME = "nvidia";
     NVD_BACKEND = "direct";

@@ -40,7 +40,10 @@ let
     type = "luks";
     name = "cryptroot";
     passwordFile = "/tmp/disk-password"; # read only while the installer formats
-    settings.allowDiscards = true;
+    settings = {
+      allowDiscards = true;
+      bypassWorkqueues = true; # lower latency on SSDs
+    };
     content = btrfs;
   };
 in

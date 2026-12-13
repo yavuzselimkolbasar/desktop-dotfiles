@@ -16,14 +16,16 @@ let
     ];
 
     # The GTK theme, icons and cursor come with the design (../gnome/appearance.nix).
-    theming = [ marble-shell-theme ];
+    # Only the blue variant the design uses, not all 20 colours.
+    theming = [ (marble-shell-theme.override { colors = [ "blue" ]; }) ];
 
-    # Steam, Proton-GE and gamescope come from the NixOS gaming module.
-    gaming = [
-      wineWow64Packages.stable
-      winetricks
-      steam-rom-manager
-    ];
+    # Steam, Proton-GE and gamescope come from the NixOS gaming module; other
+    # Windows programs run in Bottles (Flatpak), which brings its own Wine.
+    gaming = [ steam-rom-manager ];
+
+    # Brave Origin: Brave without Rewards, Wallet, VPN or the Leo AI, free on
+    # Linux. Built by nixpkgs from Brave's own signed release.
+    browsers = [ brave-origin ];
 
     cli = [
       wget
@@ -43,6 +45,7 @@ in
   home.packages =
     groups.gnome
     ++ groups.theming
+    ++ groups.browsers
     ++ groups.cli
     ++ groups.utilities
     ++ lib.optionals osConfig.dotfiles.features.gaming groups.gaming;

@@ -7,7 +7,7 @@
     "org/gnome/shell/extensions/blur-my-shell/panel" = {
       brightness = 0.6;
       sigma = 30;
-      static-blur = false;
+      static-blur = true; # blurs the wallpaper once instead of every frame
       override-background-dynamically = true;
       pipeline = "pipeline_default";
     };

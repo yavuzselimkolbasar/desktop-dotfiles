@@ -18,6 +18,24 @@ throttled() {
   return 1
 }
 
+# Only programs of the desktop user are paused. System services (the
+# antivirus moving a file to quarantine, a root restore) are reported instead.
+user_uid=$(id -u "$USER_NAME")
+owned_by_user() {
+  local uid
+  uid=$(awk '/^Uid:/ { print $2 }' "/proc/$1/status" 2>/dev/null) || return 1
+  [ "$uid" = "$user_uid" ]
+}
+
+# Pauses a process and everything it started, so a helper can't resume it.
+pause_tree() {
+  local pid=$1 child
+  kill -STOP "$pid" 2>/dev/null || return 1
+  for child in $(pgrep --parent "$pid" 2>/dev/null); do
+    pause_tree "$child" || true
+  done
+}
+
 handle_falco() {
   local msg=$1 rule priority output pid name
   [[ $msg == '{'* ]] || return 0 # startup and log lines, not alerts
@@ -29,9 +47,9 @@ handle_falco() {
   if [ "$(jq -r '(.tags // []) | index("pause") != null' <<<"$msg")" = true ]; then
     pid=$(jq -r '.output_fields["proc.pid"] // empty' <<<"$msg")
     name=$(jq -r '.output_fields["proc.name"] // "unknown"' <<<"$msg")
-    if [[ $pid =~ ^[0-9]+$ ]] && [ "$pid" -gt 1 ] && kill -STOP "$pid" 2>/dev/null; then
+    if [[ $pid =~ ^[0-9]+$ ]] && [ "$pid" -gt 1 ] && owned_by_user "$pid" && pause_tree "$pid"; then
       dots-alert critical "$rule: program paused" \
-        "'$name' (PID $pid) was paused. If you trust it: sudo kill -CONT $pid. Otherwise: sudo kill -KILL $pid"
+        "'$name' (PID $pid) and the programs it started were paused. If you trust it: sudo pkill -CONT --parent $pid; sudo kill -CONT $pid. Otherwise: sudo kill -KILL $pid"
     elif ! throttled "trap:$rule"; then
       dots-alert critical "$rule" "$output"
     fi

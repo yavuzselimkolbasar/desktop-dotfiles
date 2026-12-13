@@ -155,12 +155,16 @@ let
     "nix.serverPath" = "nil";
     "nix.serverSettings".nil.formatting.command = [ "nixfmt" ];
   }
+  // required);
+
   # The extensions' own downloaded binaries can't run on NixOS (no nix-ld):
-  # they use the nixpkgs builds instead.
-  // lib.optionalAttrs features.roblox {
+  # they use the nixpkgs builds instead. Kept up to date in your settings file
+  # even after you've changed it.
+  required = lib.optionalAttrs features.roblox {
     "luau-lsp.server.path" = bin "luau-lsp";
     "stylua.styluaPath" = bin "stylua";
-  });
+  };
+  requiredFile = (pkgs.formats.json { }).generate "vscodium-required.json" required;
 in
 lib.mkIf features.development {
   home.packages = collect "packages";
@@ -172,12 +176,22 @@ lib.mkIf features.development {
     profiles.default.extensions = collect "extensions";
   };
 
-  home.activation.vscodiumSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    settings="$HOME/.config/VSCodium/User/settings.json"
-    if [ ! -e "$settings" ]; then
-      run install -Dm644 ${settings} "$settings"
-    fi
-  '';
+  home.activation.vscodiumSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+    ''
+      settings="$HOME/.config/VSCodium/User/settings.json"
+      if [ ! -e "$settings" ]; then
+        run install -Dm644 ${settings} "$settings"
+      fi
+    ''
+    # Left alone if the file has comments, which jq can't read.
+    + lib.optionalString (required != { }) ''
+      if [ -z "''${DRY_RUN:-}" ] \
+        && merged=$(${lib.getExe pkgs.jq} -s '.[0] * .[1]' "$settings" ${requiredFile} 2>/dev/null) \
+        && [ "$merged" != "$(cat "$settings")" ]; then
+        printf '%s\n' "$merged" >"$settings.tmp" && mv "$settings.tmp" "$settings"
+      fi
+    ''
+  );
 
   # Claude Code. With the Apple group it also drives the iOS Simulator: the
   # "x86sim" MCP server (taps, screen as text, install, launch, logs, tests)

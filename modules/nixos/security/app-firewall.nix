@@ -5,7 +5,9 @@
 # allowed below.
 #
 # Rules match the program's exact Nix store path, so a lookalike binary can't
-# borrow them; NixOS rewrites them on every rebuild. Steam is the exception:
+# borrow them; NixOS rewrites them on every rebuild. Rules you create from the
+# prompt also record the program's checksum, so a Flatpak or container
+# program at the same path can't borrow them either. Steam is the exception:
 # its folders are allowed as a whole, for Game Mode (005-steam).
 { config, lib, ... }:
 
@@ -26,7 +28,8 @@ let
   };
 
   systemd = config.systemd.package;
-  home = "/home/${config.dotfiles.user.name}";
+  user = config.dotfiles.user.name;
+  home = "/home/${user}";
 in
 lib.mkIf sec.appFirewall {
   services.opensnitch = {
@@ -40,6 +43,7 @@ lib.mkIf sec.appFirewall {
       ProcMonitorMethod = "proc";
       Firewall = "nftables";
       LogLevel = 2;
+      Rules.EnableChecksums = true;
     };
 
     rules = {
@@ -77,42 +81,63 @@ lib.mkIf sec.appFirewall {
           type = "regexp";
           operand = "process.path";
           sensitive = false;
-          data = lib.concatStringsSep "|" [
-            "^${lib.escapeRegex home}/\\.local/share/Steam/" # Steam, its runtime, Valve's Proton, games
-            "/steamapps/common/" # games in other Steam libraries
-            "^/nix/store/[a-z0-9]{32}-proton-ge-bin" # Proton-GE
-          ];
+          data = lib.concatStringsSep "|" (
+            [
+              "^${lib.escapeRegex home}/\\.local/share/Steam/" # Steam, its runtime, Valve's Proton, games
+              "^(/mnt|/media|/run/media/${lib.escapeRegex user})/.+/steamapps/common/" # games in Steam libraries on other drives
+            ]
+            # Proton-GE and other tools from programs.steam.extraCompatPackages,
+            # by their exact store path.
+            ++ map (
+              p: "^${lib.escapeRegex (toString (lib.getOutput "steamcompattool" p))}/"
+            ) config.programs.steam.extraCompatPackages
+          );
         };
       };
     }
-    # Sunshine sends the stream to Moonlight devices on local and private
-    # networks and Tailscale only; Game Mode has no prompt to ask.
-    // lib.optionalAttrs (config.dotfiles.features.gaming && config.dotfiles.features.streaming) {
-      "006-sunshine" = {
-        name = "006-sunshine";
-        enabled = true;
-        action = "allow";
-        duration = "always";
-        operator = {
-          type = "list";
-          operand = "list";
+    # Sunshine sends the stream to Moonlight devices on home and private
+    # networks, and over Tailscale; Game Mode has no prompt to ask.
+    // lib.optionalAttrs (config.dotfiles.features.gaming && config.dotfiles.features.streaming) (
+      let
+        # The program that connects: bin/sunshine is a wrapper script that runs it.
+        sunshine = {
+          type = "simple";
+          operand = "process.path";
           sensitive = false;
-          list = [
-            {
-              type = "regexp";
-              operand = "process.path";
-              sensitive = false;
-              data = "^/nix/store/[a-z0-9]{32}-sunshine-[^/]+/bin/sunshine$"; # the capability wrapper starts this
-            }
-            {
-              type = "regexp";
-              operand = "dest.ip";
-              sensitive = false;
-              data = "^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.|fe80:|f[cd][0-9a-f]{2}:)"; # private, link-local and Tailscale (100.64.0.0/10, fd7a:...)
-            }
-          ];
+          data = "${config.services.sunshine.package}/bin/.sunshine-wrapped";
         };
-      };
-    };
+        sunshineTo = name: destination: {
+          inherit name;
+          enabled = true;
+          action = "allow";
+          duration = "always";
+          operator = {
+            type = "list";
+            operand = "list";
+            sensitive = false;
+            list = [
+              sunshine
+              destination
+            ];
+          };
+        };
+      in
+      {
+        "006-sunshine" = sunshineTo "006-sunshine" {
+          type = "regexp";
+          operand = "dest.ip";
+          sensitive = false;
+          data = "^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|fe80:|f[cd][0-9a-f]{2}:)"; # private and link-local
+        };
+      }
+      // lib.optionalAttrs config.dotfiles.network.tailscale {
+        "007-sunshine-tailscale" = sunshineTo "007-sunshine-tailscale" {
+          type = "simple";
+          operand = "iface.out";
+          sensitive = false;
+          data = "tailscale0";
+        };
+      }
+    );
   };
 }

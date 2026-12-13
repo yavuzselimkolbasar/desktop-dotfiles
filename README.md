@@ -75,7 +75,7 @@ Adding a machine means adding a folder in `hosts/`. Changing how something works
 |---|---|
 | `nix build .#iso` | Builds the installer ISO |
 | `nix run .#vm` | Boots the installer in a local QEMU VM to try it safely (Linux) |
-| `nix flake check` | Evaluates every machine and lints the scripts, in about a minute without building anything |
+| `nix flake check` | Evaluates every machine, lints the scripts and checks the editor extensions download, in a few minutes without building the system |
 | `nix build .#docs` | Renders `docs/options.md` from the settings schema |
 | `nix develop` | Shell with nixfmt, nil, shellcheck, nh |
 | `nix fmt` | Formats all Nix files |
@@ -172,6 +172,7 @@ sudo nixos-rebuild switch --flake .#<hostname>
 - **Secure Boot** via lanzaboote; keys are enrolled automatically and Microsoft keys are kept
 - **Encrypted DNS** for every lookup (NextDNS or Quad9); DNS servers from DHCP are ignored
 - **Hardening**: sudo-rs (wheel only), dbus-broker, locked root, kernel image protection, boot editor off, hardened sysctls, firewall
+- **Browsers**: Brave (Flatpak), **Brave Origin** (native: Brave without Rewards, Wallet, VPN or Leo AI, free on Linux, built by nixpkgs from Brave's signed release) and GNOME Web
 - **Weekly auto-update** applied on the next reboot, never rebooting by itself; `nh` cleans old generations
 - **Performance**: CachyOS kernel (x86-64-v3), sched_ext LAVD (P-/E-core aware), ntsync for Wine/Proton, split-lock slowdown off, zram with matching VM tuning, BBR + FQ, gamemode, MangoHud (F12). NVIDIA: open modules, PAT, GPU video decoding, 12 GB persistent shader cache. Fast btrfs compression (zstd:1), rebuilds at idle priority. Variable refresh rate: Settings → Displays
 
@@ -183,10 +184,10 @@ Each group is a switch in the host file (`dotfiles.features.*`), all on by defau
 |---|---|
 | `development` | **VSCodium** (VS Code without Microsoft telemetry), native, with Nix, Git (GitLens), YAML, TOML, direnv and EditorConfig extensions and the Adwaita theme; settings are written once, then yours to change. `gh`, `lazygit`, `ripgrep`, `fd`, `jq`, direnv + nix-direnv, Podman (`docker` works) and **Distrobox** for any distro's toolchain, no nix-ld (prebuilt binaries don't run: a malware barrier; use Distrobox for those) |
 | `roblox` | **Roblox Studio** through Vinegar, **Rojo** (sync VSCodium ↔ Studio: `rojo plugin install` once, then `rojo serve`), Wally, Luau, luau-lsp, StyLua, Selene, Lune, darklua; Luau and StyLua extensions |
-| `ai` | **Claude Code**, OpenCode, Codex and Gemini CLIs; Claude Code and Continue extensions; **Ollama** on the GPU (Vulkan) for local models: `ollama pull qwen3-coder`, then pick it in Alpaca, Continue or OpenCode |
+| `ai` | **Claude Code**, OpenCode, Codex and Gemini CLIs; Claude Code and Continue extensions; **Ollama** on the GPU (Vulkan) for local models: `ollama pull qwen3-coder`, then pick it in Alpaca (installed with this group), Continue or OpenCode |
 | `apple` | **Swift 6**, SourceKit-LSP, swift-format, Swift and LLDB extensions; **xtool** builds, signs and installs iOS apps on a USB iPhone without a Mac (`xtool setup` once: Apple ID + an Xcode download); libimobiledevice, ideviceinstaller, ifuse |
 
-**iOS Simulator** ([x86Sim](https://github.com/x86sim/x86sim), Apple's real simulator on Linux): `dots x86sim` downloads the official release (checked against its SHA256SUMS), starts it in a Podman container of its own and opens its hub at http://127.0.0.1:7380. The container runs as your user with no capabilities and sees only `~/.local/share/x86sim-sandbox` (its files, about 45 GB, kept out of snapshots and backups) and `~/Developer` (your projects, same path inside). Claude Code has it as the `x86sim` MCP server. `dots x86sim help` lists the rest. Apple's licence allows its simulators only on Apple computers; ship App Store builds from a macOS CI.
+**iOS Simulator** ([x86Sim](https://github.com/x86sim/x86sim), Apple's real simulator on Linux): `dots x86sim` downloads the official release (checked against its SHA256SUMS), starts it in a Podman container of its own and opens its hub at http://127.0.0.1:7380. The container runs as your user with no capabilities and sees only `~/.local/share/x86sim-sandbox` (its files, about 45 GB, kept out of snapshots and backups) and `~/Developer/x86sim` (for exchanging builds, same path inside): not your other projects, so it can't change code you open in your editor. Its network is its own (Podman's pasta): only the hub port is published, on 127.0.0.1. Claude Code has it as the `x86sim` MCP server. `dots x86sim help` lists the rest. Apple's licence allows its simulators only on Apple computers; ship App Store builds from a macOS CI.
 
 Xcode itself still needs macOS.
 
@@ -210,7 +211,7 @@ Every layer is a setting under `dotfiles.security` and is on by default. Every f
 | **Ransomware traps** | hidden decoy files (`~/.recovery-codes.docx`, `~/Documents/.tax-return-2025.pdf`, ...). A program that writes, renames or deletes one is **paused at once** and you're told how to resume or kill it | none; don't delete those files |
 | **Credential honeypots** | fake secrets where info-stealers look first: `~/.aws/credentials`, `~/.ssh/github_deploy_key`, an Electrum wallet, `~/.git-credentials`. Different per machine, used by nothing. A program that opens one is **paused at once** | none; don't open them yourself |
 | **AppArmor** | the kernel security module, with the profiles NixOS ships | none |
-| **App sandboxing** (bubblewrap) | desktop apps are Flatpaks; no app gets your whole home folder unless granted (FileZilla is; VSCodium is a native app). Adjust in Flatseal | an app may need a folder granted |
+| **App sandboxing** (bubblewrap) | desktop apps are Flatpaks; no app gets your whole home folder unless granted. Native exceptions: FileZilla, VSCodium, and Brave Origin (Chromium's own sandbox). Adjust in Flatseal | an app may need a folder granted |
 | **Hardening** | sudo-rs, locked root, Secure Boot, LUKS2, hardened sysctls, obscure kernel modules blocked, no core dumps, MAC randomisation, IPv6 privacy addresses, encrypted DNS | none |
 
 ## Backups

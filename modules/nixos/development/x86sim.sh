@@ -1,15 +1,19 @@
 # x86Sim (Apple's iOS Simulator on Linux, github.com/x86sim/x86sim) in a
 # container of its own. It sees only two folders of yours:
 #   ~/.local/share/x86sim-sandbox  its home: x86Sim, iOS, devices (about 45 GB)
-#   ~/Developer                    your projects, at the same path inside
-# Nothing else of your home (SSH keys, browser data, documents) is visible.
+#   ~/Developer/x86sim             for exchanging builds (.app, .ipa), at the
+#                                  same path inside
+# Nothing else of your home (projects, SSH keys, browser data, documents) is
+# visible, so the simulator can't change the code you open in your editor.
+# Its network is its own (pasta): it reaches the internet but not the
+# services on this computer's 127.0.0.1, and only its hub port is published.
 #
 # Set by Nix: GPU (intel/amd/nvidia), IMAGE_CONTEXT (folder with the
 # Containerfile), IMAGE_TAG (changes when the Containerfile does).
 
 name=dots-x86sim
 sandbox="$HOME/.local/share/x86sim-sandbox"
-shared="$HOME/Developer"
+shared="$HOME/Developer/x86sim"
 image="localhost/dots-x86sim:$IMAGE_TAG"
 hub="http://127.0.0.1:7380"
 repo="x86sim/x86sim"
@@ -84,11 +88,11 @@ start() {
       *) gpu=/dev/dri ;;
     esac
     # Your user inside (not root), no capabilities, no privilege gain. The
-    # host network keeps the hub on 127.0.0.1 only and lets OpenSnitch see
-    # x86Sim's own connections.
+    # hub is published on this computer's 127.0.0.1 only. OpenSnitch asks
+    # once about "pasta", which carries the container's connections.
     podman run --detach --name "$name" \
       --userns=keep-id --cap-drop=all --security-opt=no-new-privileges \
-      --network=host --shm-size=2g \
+      --network=pasta --publish 127.0.0.1:7380:7380 --shm-size=2g \
       --device "$gpu" --device /dev/fuse \
       --volume "$sandbox:$HOME" --volume "$shared:$shared" \
       --volume /etc/localtime:/etc/localtime:ro \
@@ -120,7 +124,7 @@ dots x86sim — Apple's iOS Simulator, in its own container
   delete      remove it and everything it downloaded (about 45 GB)
 
 Its files: $sandbox
-Your projects (shared with it): $shared
+Shared with it (put builds here): $shared
 EOF
 }
 
@@ -152,7 +156,7 @@ case ${1:-open} in
       podman rm --force "$name" >/dev/null 2>&1 || true
       podman image rm --force "$image" >/dev/null 2>&1 || true
       find "$sandbox" -mindepth 1 -delete
-      say "Deleted. ~/Developer was not touched."
+      say "Deleted. $shared was not touched."
     fi
     ;;
   help | -h | --help) usage ;;

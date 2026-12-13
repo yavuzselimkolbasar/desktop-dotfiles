@@ -6,7 +6,7 @@
 # The values are fake, derived from the hostname so each machine differs.
 # SSH and git never read them: the key has a non-default name and no .pub
 # (so the GNOME keyring doesn't load it), and no git credential helper is set.
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   user = config.dotfiles.user.name;
@@ -57,11 +57,16 @@ let
   quote = s: "\"${s}\"";
   touches = field: lib.concatMapStringsSep " or " (path: "${field} = ${quote path}") (lib.attrNames decoys);
 
-  # Programs that list folders or index files without being malware.
-  browsers = [
-    "nautilus"
-    "gvfsd"
-    "gvfsd-metadata"
+  # Programs that list folders, index files or scan them without being
+  # malware. Matched by where they run from (their Nix package), since a
+  # process name is easy to fake.
+  allowed = [
+    pkgs.nautilus
+    config.services.gvfs.package
+    pkgs.localsearch # GNOME's file indexer
+    pkgs.tinysparql # its database (formerly tracker)
+    pkgs.glycin-loaders # sandboxed image loaders used for thumbnails
+    config.services.clamav.package # `dots scan` (clamdscan opens the files itself)
   ];
 in
 lib.mkIf config.dotfiles.security.honeypots {
@@ -95,10 +100,7 @@ lib.mkIf config.dotfiles.security.honeypots {
       condition = ''
         evt.type in (open, openat, openat2) and fd.typechar='f' and fd.num>=0 and (${touches "fd.name"})
         and not (user.uid = 0 or user.name = clamav)
-        and not proc.name in (${lib.concatMapStringsSep ", " quote browsers})
-        and not proc.name startswith "localsearch"
-        and not proc.name startswith "tracker"
-        and not proc.name startswith "glycin"
+        and not (${lib.concatMapStringsSep " or " (p: "proc.exepath startswith ${quote "${p}/"}") allowed})
       '';
       output = "Honeypot secret touched (file=%fd.name proc=%proc.name pid=%proc.pid exe=%proc.exepath cmdline=%proc.cmdline user=%user.name parent=%proc.pname)";
       priority = "CRITICAL";

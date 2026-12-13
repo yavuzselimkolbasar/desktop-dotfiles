@@ -22,9 +22,12 @@ let
     runtimeInputs = [
       alert
       pkgs.coreutils
+      pkgs.gawk
       pkgs.jq
+      pkgs.procps
       config.systemd.package
     ];
+    runtimeEnv.USER_NAME = config.dotfiles.user.name;
     text = builtins.readFile ./alert-watch.sh;
   };
 

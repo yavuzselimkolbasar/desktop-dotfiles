@@ -64,6 +64,9 @@ lib.mkMerge [
     services.ollama = {
       enable = true;
       package = if gpu == "intel" then pkgs.ollama-cpu else pkgs.ollama-vulkan;
+      # Frees the GPU memory a minute after the last question (default 5),
+      # so a game started next has all of it.
+      environmentVariables.OLLAMA_KEEP_ALIVE = "1m";
     };
   })
 
@@ -91,6 +94,7 @@ lib.mkMerge [
       "${home}/.local/share/x86sim-sandbox".v = owned // { mode = "0700"; };
       "${home}/.local/share/containers".v = owned // { mode = "0700"; };
       "${home}/Developer".d = owned;
+      "${home}/Developer/x86sim".d = owned;
     };
   })
 ]

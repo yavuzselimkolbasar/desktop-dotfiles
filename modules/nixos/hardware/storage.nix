@@ -12,6 +12,8 @@
     algorithm = "zstd";
     memoryPercent = 50;
   };
+  # zswap would compress pages once more before they reach zram.
+  boot.kernelParams = [ "zswap.enabled=0" ];
 
   fileSystems = lib.mapAttrs (
     _: mount:

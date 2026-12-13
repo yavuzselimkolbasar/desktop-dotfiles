@@ -20,6 +20,9 @@ comm -13 "$state" "$state.now" | while IFS= read -r app; do
   grep -Eq '^sockets=.*(^|;|=)x11(;|$)' <<<"$perms" && risks+=("X11, where it can read other windows' keystrokes")
   grep -Eq '^org\.freedesktop\.Flatpak=talk' <<<"$perms" && risks+=("running commands outside its sandbox")
   grep -Eq '^sockets=.*(^|;|=)(system-bus|session-bus)(;|$)' <<<"$perms" && risks+=("the whole system message bus")
+  grep -Eq '^filesystems=.*(xdg-config/autostart|xdg-config/systemd|xdg-data/flatpak|\.local/share/flatpak|\.bashrc|\.profile|\.steam|\.local/share/Steam)(:rw|:create)?(;|$)' <<<"$perms" &&
+    risks+=("folders that start programs outside its sandbox (autostart, Flatpak settings, shell startup, Steam)")
+  grep -Eq '^org\.freedesktop\.systemd1=talk' <<<"$perms" && risks+=("starting services outside its sandbox")
 
   name=$(flatpak info "$app" 2>/dev/null | head -n1 | sed 's/ - .*//' || echo "$app")
   if [ "${#risks[@]}" -eq 0 ]; then

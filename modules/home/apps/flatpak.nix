@@ -17,11 +17,6 @@ let
       "com.github.tchx84.Flatseal"
     ];
 
-    development = [
-      "com.jeffser.Alpaca"
-      "com.termius.Termius"
-    ];
-
     media = [
       "org.gnome.Showtime" # GNOME's video player
       "org.kde.audiotube"
@@ -48,6 +43,12 @@ let
   features = osConfig.dotfiles.features;
   enabledGroups =
     removeAttrs groups (lib.optional (!features.gaming) "gaming")
+    // lib.optionalAttrs features.development {
+      development = [ "com.termius.Termius" ]; # SSH client
+    }
+    // lib.optionalAttrs (features.development && features.ai) {
+      ai = [ "com.jeffser.Alpaca" ]; # chat with the local Ollama models
+    }
     // lib.optionalAttrs (features.development && features.roblox) {
       roblox = [ "org.vinegarhq.Vinegar" ]; # Roblox Studio
     };
@@ -93,18 +94,32 @@ in
         # `flatpak-spawn --host` runs anything outside the sandbox: closed by default.
         global."Session Bus Policy"."org.freedesktop.Flatpak" = "none";
 
-        # Tools that genuinely work on arbitrary files.
-        "io.github.kolunmi.Bazaar"."Session Bus Policy"."org.freedesktop.Flatpak" = "talk"; # app store
-        "com.termius.Termius".Context.filesystems = [ "~/.ssh:ro" ];
+        # The app store installs and updates other apps through Flatpak itself.
+        "io.github.kolunmi.Bazaar"."Session Bus Policy"."org.freedesktop.Flatpak" = "talk";
+        # Termius keeps its own keys: no access to ~/.ssh (where the honeypot key is).
       }
       // lib.optionalAttrs features.gaming (
-        lib.genAttrs [ "net.davidotek.pupgui2" "io.github.Foldex.AdwSteamGtk" "page.kramo.Cartridges" ] (_: {
+        # Installing Proton versions and Steam skins needs write access;
+        # Cartridges only reads the game list.
+        lib.genAttrs [ "net.davidotek.pupgui2" "io.github.Foldex.AdwSteamGtk" ] (_: {
           Context.filesystems = [
             "~/.steam"
             "~/.local/share/Steam"
           ];
         })
+        // {
+          "page.kramo.Cartridges".Context.filesystems = [
+            "~/.steam:ro"
+            "~/.local/share/Steam:ro"
+          ];
+        }
       )
     )) { global.Context.filesystems = themeFiles ++ lib.optionals sandboxed hostHidden; };
+  };
+
+  # Installing and updating apps happens in the background, at idle priority.
+  systemd.user.services.flatpak-managed-install.Service = {
+    Nice = 19;
+    IOSchedulingClass = "idle";
   };
 }
