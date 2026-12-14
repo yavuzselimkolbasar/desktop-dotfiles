@@ -6,8 +6,9 @@ every Steam account on this computer. Cartridges (if installed) gets entries
 that open those Steam shortcuts.
 
 Run again any time: existing entries are updated in place and keep their
-Steam ID, so artwork set for them stays. Steam must be closed, as it
-rewrites shortcuts.vdf when it exits.
+Steam ID, so artwork set for them stays. Steam is only changed while it is
+closed (it rewrites shortcuts.vdf when it exits); while it runs, only
+Cartridges is updated, for the shortcuts Steam already has.
 """
 import binascii
 import json
@@ -31,8 +32,9 @@ def as_int32(value):
 
 def main():
     exe, name = sys.argv[1], sys.argv[2]
-    if subprocess.run(["pgrep", "-x", "steam"], capture_output=True).returncode == 0:
-        sys.exit("Close Steam first: it rewrites its shortcuts when it exits.")
+    steam_running = subprocess.run(["pgrep", "-x", "steam"], capture_output=True).returncode == 0
+    if steam_running:
+        print("Steam is running: Steam is left as it is (close it and run this again to update it).", file=sys.stderr)
 
     home = os.path.expanduser("~")
     quoted = f'"{exe}"'
@@ -54,6 +56,10 @@ def main():
         entries = data.setdefault("shortcuts", {})
         for title, options in games:
             entry = next((e for e in entries.values() if e.get("AppName") == title), None)
+            if steam_running:
+                if entry is not None:
+                    rungame[title] = ((entry["appid"] & 0xFFFFFFFF) << 32) | 0x02000000
+                continue
             if entry is None:
                 entry = {
                     "appid": as_int32(steam_id(quoted, title)),
@@ -81,6 +87,8 @@ def main():
             entry["LaunchOptions"] = options
             appid = entry["appid"] & 0xFFFFFFFF
             rungame[title] = (appid << 32) | 0x02000000
+        if steam_running:
+            continue
         tmp = path + ".tmp"
         with open(tmp, "wb") as f:
             vdf.binary_dump(data, f)
