@@ -48,7 +48,7 @@ null
 *Example:*
 
 ```nix
-"1CE61E42E61E1C98"
+"0123456789ABCDEF"
 ```
 
 
@@ -992,6 +992,30 @@ true
 
 
 
+## dotfiles\.network\.tailscaleGameModeOnly
+
+
+
+Connect Tailscale only while Steam’s Game Mode runs (for streaming from
+outside the home), and disconnect it again back on the desktop\. Needs
+` network.tailscale ` and ` features.gaming `; log in once with
+` sudo tailscale up --accept-dns=false `\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+false
+```
+
+
+
 ## dotfiles\.security\.antivirus\.enable
 
 
@@ -1140,6 +1164,40 @@ true
 
 ```nix
 true
+```
+
+
+
+## dotfiles\.security\.flatpakHostAccess
+
+
+
+Flatpak apps (by ID) that may run commands outside their sandbox
+(` flatpak-spawn --host `), which game launchers such as Cartridges need
+to start games\. Such an app, or anything that takes it over, can then
+do anything you can: grant it only to apps you trust\.
+
+
+
+*Type:*
+list of string
+
+
+
+*Default:*
+
+```nix
+[ ]
+```
+
+
+
+*Example:*
+
+```nix
+[
+  "page.kramo.Cartridges"
+]
 ```
 
 
@@ -1347,6 +1405,126 @@ string matching the pattern \[a-z_]\[a-z0-9_-]{0,31}
 
 ```nix
 "alex"
+```
+
+
+
+## dotfiles\.vodka\.dataDir
+
+
+
+Folder in your home for the sandbox’s private home (Proton prefix,
+saves, caches) and optional runtimes (DLSS, FSR, XeSS, SDL3…)\.
+
+
+
+*Type:*
+string
+
+
+
+*Default:*
+
+```nix
+"Games/vodka-sandbox"
+```
+
+
+
+## dotfiles\.vodka\.gameDir
+
+
+
+Folder holding the title’s game_scarlett_master\.exe\. Setting it turns
+on the ` vodka-sandbox ` command (needs ` features.gaming `)\. VODKA and
+Microsoft’s shader compiler are downloaded at a pinned version and
+checksum: enabling this accepts the Microsoft Windows SDK license\.
+null: off\.
+
+
+
+*Type:*
+null or string
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+*Example:*
+
+```nix
+"/run/media/alex/Games/My Game/game"
+```
+
+
+
+## dotfiles\.vodka\.name
+
+
+
+Title in Steam and Cartridges (` vodka-sandbox --shortcuts `): one entry
+with your saves and one, “\<name> Story”, with saves of its own\.
+
+
+
+*Type:*
+string matching the pattern \[^"
+]+
+
+
+
+*Default:*
+
+```nix
+"VODKA"
+```
+
+
+
+*Example:*
+
+```nix
+"My Game"
+```
+
+
+
+## dotfiles\.vodka\.settings
+
+
+
+Environment for the game (VODKA’s LARP_\* settings, VODKA_CONSOLE,
+VODKA_GAME_ARGS)\. In-game picture settings stay in each save folder\.
+
+
+
+*Type:*
+attribute set of string
+
+
+
+*Default:*
+
+```nix
+{ }
+```
+
+
+
+*Example:*
+
+```nix
+{
+  LARP_RESOLUTION = "2560x1440";
+  LARP_RT = "hardware";
+  VODKA_GAME_ARGS = "-skipToIIS";
+}
 ```
 
 
