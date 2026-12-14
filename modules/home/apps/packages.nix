@@ -48,6 +48,7 @@ let
     gaming = [
       steam-rom-manager
       umu-launcher
+      vulkan-tools # vulkaninfo: check the game sees the NVIDIA GPU, not llvmpipe
     ];
 
     # Brave Origin: Brave without Rewards, Wallet, VPN or the Leo AI, free on

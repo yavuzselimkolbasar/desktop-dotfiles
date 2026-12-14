@@ -1,13 +1,22 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   streaming = config.dotfiles.features.streaming;
+  # Tailscale connected only while in Game Mode (dotfiles.network.tailscaleGameModeOnly).
+  tailscaleInGameMode =
+    config.dotfiles.network.tailscale && config.dotfiles.network.tailscaleGameModeOnly;
+  tailscale = "${config.services.tailscale.package}/bin/tailscale";
   nvidia = config.dotfiles.hardware.gpu == "nvidia";
   privateV4 = "{ 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 }";
   privateV6 = "{ fe80::/10, fc00::/7 }";
 
-  # Game Mode itself: what NixOS's gamescopeSession runs, plus Sunshine for
-  # the length of the session only.
+  # Game Mode itself: what NixOS's gamescopeSession runs, plus Sunshine (and
+  # optionally Tailscale) for the length of the session only.
   gameModeSession = pkgs.writeShellScript "steam-game-mode" ''
     # On Game Mode's own screen (started from the desktop), hide the text
     # console's blinking cursor while gamescope starts: a plain black screen.
@@ -32,10 +41,15 @@ let
       ${pkgs.procps}/bin/pkill -KILL -u "$uid" -x steamwebhelper || true
     fi
 
+    # What runs only while in Game Mode, undone when the session ends.
+    ${lib.optionalString tailscaleInGameMode ''
+      # Connect (logged in once beforehand); a failure must not stop Game Mode.
+      ${tailscale} up --accept-dns=false --timeout=20s || true
+    ''}
     ${lib.optionalString streaming ''
       systemctl --user start sunshine.service
-      trap 'systemctl --user stop sunshine.service' EXIT
     ''}
+    trap '${lib.optionalString streaming "systemctl --user stop sunshine.service;"} ${lib.optionalString tailscaleInGameMode "${tailscale} down;"} true' EXIT
     # -steamos3: Steam behaves as on SteamOS. Without it Steam has no "Switch
     # to Desktop" that works (it never runs steamos-session-select below).
     gamescope --steam --adaptive-sync -- steam -tenfoot -steamos3 -pipewire-dmabuf
@@ -230,17 +244,23 @@ lib.mkIf config.dotfiles.features.gaming {
   # included) and Tailscale; the settings page (47990) stays closed to the network.
   networking.firewall.extraInputRules = lib.mkIf streaming (
     ''
-    ip saddr ${privateV4} tcp dport { 47984, 47989, 48010 } accept
-    ip saddr ${privateV4} udp dport { 47998-48000, 48002, 48010 } accept
-    ip6 saddr ${privateV6} tcp dport { 47984, 47989, 48010 } accept
-    ip6 saddr ${privateV6} udp dport { 47998-48000, 48002, 48010 } accept
-  ''
-  # Your own devices over Tailscale, from anywhere.
-  + lib.optionalString config.dotfiles.network.tailscale ''
-    iifname "tailscale0" tcp dport { 47984, 47989, 48010 } accept
-    iifname "tailscale0" udp dport { 47998-48000, 48002, 48010 } accept
-  ''
+      ip saddr ${privateV4} tcp dport { 47984, 47989, 48010 } accept
+      ip saddr ${privateV4} udp dport { 47998-48000, 48002, 48010 } accept
+      ip6 saddr ${privateV6} tcp dport { 47984, 47989, 48010 } accept
+      ip6 saddr ${privateV6} udp dport { 47998-48000, 48002, 48010 } accept
+    ''
+    # Your own devices over Tailscale, from anywhere.
+    + lib.optionalString config.dotfiles.network.tailscale ''
+      iifname "tailscale0" tcp dport { 47984, 47989, 48010 } accept
+      iifname "tailscale0" udp dport { 47998-48000, 48002, 48010 } accept
+    ''
   );
+
+  # Lets the Game Mode session (your user) connect and disconnect Tailscale
+  # without sudo. Applied when tailscaled starts.
+  services.tailscale.extraSetFlags = lib.mkIf tailscaleInGameMode [
+    "--operator=${config.dotfiles.user.name}"
+  ];
 
   programs.gamescope.enable = true;
 

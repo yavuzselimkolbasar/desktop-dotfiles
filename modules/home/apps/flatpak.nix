@@ -84,33 +84,43 @@ in
     # Tighter bubblewrap sandboxes: no app sees the whole home folder or host
     # filesystem, even if it asks for it. Apps keep the specific folders they
     # request (Downloads, Pictures, ...). Grant more per app below, or in Flatseal.
-    overrides.settings = lib.recursiveUpdate (lib.optionalAttrs sandboxed (
-      {
-        global.Context.sockets = [ "!ssh-auth" ];
-        # `flatpak-spawn --host` runs anything outside the sandbox: closed by default.
-        global."Session Bus Policy"."org.freedesktop.Flatpak" = "none";
+    overrides.settings = lib.foldl' lib.recursiveUpdate { } [
+      (lib.optionalAttrs sandboxed (
+        {
+          global.Context.sockets = [ "!ssh-auth" ];
+          # `flatpak-spawn --host` runs anything outside the sandbox: closed by default.
+          global."Session Bus Policy"."org.freedesktop.Flatpak" = "none";
 
-        # The app store installs and updates other apps through Flatpak itself.
-        "io.github.kolunmi.Bazaar"."Session Bus Policy"."org.freedesktop.Flatpak" = "talk";
-        # Termius keeps its own keys: no access to ~/.ssh (where the honeypot key is).
-      }
-      // lib.optionalAttrs features.gaming (
-        # Installing Proton versions and Steam skins needs write access;
-        # Cartridges only reads the game list.
-        lib.genAttrs [ "net.davidotek.pupgui2" "io.github.Foldex.AdwSteamGtk" ] (_: {
-          Context.filesystems = [
-            "~/.steam"
-            "~/.local/share/Steam"
-          ];
-        })
-        // {
-          "page.kramo.Cartridges".Context.filesystems = [
-            "~/.steam:ro"
-            "~/.local/share/Steam:ro"
-          ];
+          # The app store installs and updates other apps through Flatpak itself.
+          "io.github.kolunmi.Bazaar"."Session Bus Policy"."org.freedesktop.Flatpak" = "talk";
+          # Termius keeps its own keys: no access to ~/.ssh (where the honeypot key is).
         }
-      )
-    )) { global.Context.filesystems = themeFiles ++ lib.optionals sandboxed hostHidden; };
+        // lib.optionalAttrs features.gaming (
+          # Installing Proton versions and Steam skins needs write access;
+          # Cartridges only reads the game list.
+          lib.genAttrs [ "net.davidotek.pupgui2" "io.github.Foldex.AdwSteamGtk" ] (_: {
+            Context.filesystems = [
+              "~/.steam"
+              "~/.local/share/Steam"
+            ];
+          })
+          // {
+            "page.kramo.Cartridges".Context.filesystems = [
+              "~/.steam:ro"
+              "~/.local/share/Steam:ro"
+            ];
+          }
+        )
+      ))
+      # Apps you allowed to run commands outside their sandbox
+      # (dotfiles.security.flatpakHostAccess), e.g. a game launcher.
+      (lib.optionalAttrs sandboxed (
+        lib.genAttrs osConfig.dotfiles.security.flatpakHostAccess (_: {
+          "Session Bus Policy"."org.freedesktop.Flatpak" = "talk";
+        })
+      ))
+      { global.Context.filesystems = themeFiles ++ lib.optionals sandboxed hostHidden; }
+    ];
   };
 
   # Installing and updating apps happens in the background, at idle priority.

@@ -69,7 +69,8 @@
             ${./modules/home/flatpak-audit.sh} \
             ${./modules/nixos/development/x86sim.sh} \
             ${./modules/home/apps/apple/iphone-screen.sh} \
-            ${./modules/home/apps/apple/apple-dev.sh}
+            ${./modules/home/apps/apple/apple-dev.sh} \
+            ${./modules/home/apps/vodka/vodka-sandbox.sh}
           touch $out
         '';
 

@@ -216,6 +216,16 @@ in
       anywhere, SSH). Inactive until `sudo tailscale up --accept-dns=false`;
       no logs are sent to Tailscale
     '';
+    network.tailscaleGameModeOnly = mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Connect Tailscale only while Steam's Game Mode runs (for streaming from
+        outside the home), and disconnect it again back on the desktop. Needs
+        `network.tailscale` and `features.gaming`; log in once with
+        `sudo tailscale up --accept-dns=false`.
+      '';
+    };
 
     features = {
       gaming = enabledByDefault "Steam, Proton-GE, gamescope and gamemode";
@@ -279,6 +289,65 @@ in
       '';
       apparmor = enabledByDefault "the AppArmor security module and its profiles";
       sandboxFlatpaks = enabledByDefault "stricter Flatpak sandboxes: no app gets the whole home folder unless granted";
+      flatpakHostAccess = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        example = [ "page.kramo.Cartridges" ];
+        description = ''
+          Flatpak apps (by ID) that may run commands outside their sandbox
+          (`flatpak-spawn --host`), which game launchers such as Cartridges need
+          to start games. Such an app, or anything that takes it over, can then
+          do anything you can: grant it only to apps you trust.
+        '';
+      };
+    };
+
+    # VODKA (github.com/skuza-oss/vodka) runs an Xbox Series title from your own
+    # game files through Proton, here inside a bubblewrap sandbox with no network
+    # and no access to your files (modules/home/apps/vodka).
+    vodka = {
+      gameDir = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        example = "/run/media/alex/Games/My Game/game";
+        description = ''
+          Folder holding the title's game_scarlett_master.exe. Setting it turns
+          on the `vodka-sandbox` command (needs `features.gaming`). VODKA and
+          Microsoft's shader compiler are downloaded at a pinned version and
+          checksum: enabling this accepts the Microsoft Windows SDK license.
+          null: off.
+        '';
+      };
+      name = mkOption {
+        type = types.strMatching "[^\"\n]+";
+        default = "VODKA";
+        example = "My Game";
+        description = ''
+          Title in Steam and Cartridges (`vodka-sandbox --shortcuts`): one entry
+          with your saves and one, "<name> Story", with saves of its own.
+        '';
+      };
+      dataDir = mkOption {
+        type = types.str;
+        default = "Games/vodka-sandbox";
+        description = ''
+          Folder in your home for the sandbox's private home (Proton prefix,
+          saves, caches) and optional runtimes (DLSS, FSR, XeSS, SDL3...).
+        '';
+      };
+      settings = mkOption {
+        type = types.attrsOf types.str;
+        default = { };
+        example = {
+          LARP_RESOLUTION = "2560x1440";
+          LARP_RT = "hardware";
+          VODKA_GAME_ARGS = "-skipToIIS";
+        };
+        description = ''
+          Environment for the game (VODKA's LARP_* settings, VODKA_CONSOLE,
+          VODKA_GAME_ARGS). In-game picture settings stay in each save folder.
+        '';
+      };
     };
 
     backup = {
@@ -309,7 +378,7 @@ in
         uuid = mkOption {
           type = types.nullOr types.str;
           default = null;
-          example = "1CE61E42E61E1C98";
+          example = "0123456789ABCDEF";
           description = ''
             UUID of a second internal drive (`lsblk -o NAME,UUID,LABEL`) for a
             daily encrypted restic backup of the same folders as the offline
