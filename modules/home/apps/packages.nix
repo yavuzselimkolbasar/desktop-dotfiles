@@ -42,8 +42,13 @@ let
     theming = [ (marble-shell-theme.override { colors = [ "blue" ]; }) ];
 
     # Steam, Proton-GE and gamescope come from the NixOS gaming module; other
-    # Windows programs run in Bottles (Flatpak), which brings its own Wine.
-    gaming = [ steam-rom-manager ];
+    # Windows programs run in Bottles (Flatpak), which brings its own Wine, or
+    # with umu-launcher (`umu-run game.exe`): Proton outside Steam, the way
+    # Steam runs it (Steam Linux Runtime, protonfixes).
+    gaming = [
+      steam-rom-manager
+      umu-launcher
+    ];
 
     # Brave Origin: Brave without Rewards, Wallet, VPN or the Leo AI, free on
     # Linux. Built by nixpkgs from Brave's own signed release.
@@ -74,6 +79,13 @@ in
     ++ groups.cli
     ++ groups.utilities
     ++ lib.optionals osConfig.dotfiles.features.gaming groups.gaming;
+
+  # umu-run uses the system's Proton-GE (the same one Steam has) instead of
+  # downloading its own. Another one: PROTONPATH=GE-Proton umu-run ... (latest)
+  # or PROTONPATH=~/.local/share/Steam/compatibilitytools.d/<name>.
+  home.sessionVariables = lib.mkIf osConfig.dotfiles.features.gaming {
+    PROTONPATH = "${pkgs.proton-ge-bin.steamcompattool}";
+  };
 
   # Vakt-i Salah starts at login in the tray only (--hidden), no window.
   xdg.autostart = {
