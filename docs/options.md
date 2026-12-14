@@ -2,7 +2,60 @@
 
 Set these in `hosts/<hostname>/default.nix`. Generated from `modules/nixos/options.nix`.
 
+## dotfiles\.backup\.drive\.folder
+
+Folder on that drive holding the restic repository\.
+
+
+
+*Type:*
+string matching the pattern \[A-Za-z0-9\._-]+
+
+
+
+*Default:*
+
+```nix
+"DotsBackup"
+```
+
+
+
+## dotfiles\.backup\.drive\.uuid
+
+
+
+UUID of a second internal drive (` lsblk -o NAME,UUID,LABEL `) for a
+daily encrypted restic backup of the same folders as the offline
+backup, with the same password\. The drive stays connected, so
+ransomware could reach it: keep the offline backup as well\. null: off\.
+
+
+
+*Type:*
+null or string
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+*Example:*
+
+```nix
+"1CE61E42E61E1C98"
+```
+
+
+
 ## dotfiles\.backup\.offline\.enable
+
+
 
 Whether to enable encrypted offline backups with restic\. Plug in a drive labelled
 ` DOTS-BACKUP ` (` dots backup prepare `) and the backup runs by itself;
@@ -144,6 +197,179 @@ true
 
 
 
+## dotfiles\.desktop\.monitors
+
+
+
+A monitors\.xml (what Settings → Displays saves in
+~/\.config/monitors\.xml) for the login screen, so it uses the same
+primary monitor and layout as the desktop\. Copy the file into the
+host folder after changing the displays\. null: the login screen
+picks a monitor itself\.
+
+
+
+*Type:*
+null or absolute path
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+*Example:*
+
+```nix
+./monitors.xml
+```
+
+
+
+## dotfiles\.desktop\.windowPlacement
+
+
+
+Where app windows open, by window class (StartupWMClass in the app’s
+\.desktop file; on Wayland the app id)\. Every new main window of the
+app is moved there; dialogs and popups are left alone\.
+
+
+
+*Type:*
+attribute set of (submodule)
+
+
+
+*Default:*
+
+```nix
+{ }
+```
+
+
+
+*Example:*
+
+```nix
+{
+  brave-origin = { connector = "DP-1"; width = 0.5; };
+  vesktop = { connector = "DP-1"; x = 0.5; width = 0.5; };
+}
+
+```
+
+
+
+## dotfiles\.desktop\.windowPlacement\.\<name>\.connector
+
+
+
+Monitor connector, as in monitors\.xml\.
+
+
+
+*Type:*
+string
+
+
+
+*Example:*
+
+```nix
+"DP-1"
+```
+
+
+
+## dotfiles\.desktop\.windowPlacement\.\<name>\.height
+
+
+
+Height, as a fraction of the monitor’s usable height\.
+
+
+
+*Type:*
+integer or floating point number between 0 and 1 (both inclusive)
+
+
+
+*Default:*
+
+```nix
+1
+```
+
+
+
+## dotfiles\.desktop\.windowPlacement\.\<name>\.width
+
+
+
+Width, as a fraction of the monitor’s usable width\.
+
+
+
+*Type:*
+integer or floating point number between 0 and 1 (both inclusive)
+
+
+
+*Default:*
+
+```nix
+1
+```
+
+
+
+## dotfiles\.desktop\.windowPlacement\.\<name>\.x
+
+
+
+Left edge, as a fraction of the monitor’s usable width\.
+
+
+
+*Type:*
+integer or floating point number between 0 and 1 (both inclusive)
+
+
+
+*Default:*
+
+```nix
+0
+```
+
+
+
+## dotfiles\.desktop\.windowPlacement\.\<name>\.y
+
+
+
+Top edge, as a fraction of the monitor’s usable height\.
+
+
+
+*Type:*
+integer or floating point number between 0 and 1 (both inclusive)
+
+
+
+*Default:*
+
+```nix
+0
+```
+
+
+
 ## dotfiles\.disk\.device
 
 
@@ -238,6 +464,40 @@ attribute set of (attribute set)
     ];
   };
 }
+```
+
+
+
+## dotfiles\.disk\.tpmUnlock
+
+
+
+Whether to enable unlocking the encrypted disk with the TPM at boot, without typing the
+passphrase\. It needs Secure Boot and a TPM key added once with
+` sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/disk-main-root `;
+until then, and whenever the TPM refuses (Secure Boot turned off or its
+keys changed), the passphrase prompt appears as before
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
 ```
 
 
@@ -1086,7 +1346,7 @@ string matching the pattern \[a-z_]\[a-z0-9_-]{0,31}
 *Example:*
 
 ```nix
-"yavuz"
+"alex"
 ```
 
 
