@@ -1,0 +1,78 @@
+<!doctype html>
+<!--
+  Just the simulated iPhone's screen, nothing around it. It reuses x86Sim's own
+  screen code (engine.js, from the hub at 127.0.0.1:7380): live picture, touch,
+  keyboard and sound. Opened by iphone-screen [PHONE] (iphone-screen.sh).
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<title>iPhone</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  #wrap { position: relative; line-height: 0; }
+  canvas { display: block; outline: none; }
+  #dots { position: absolute; inset: 0; pointer-events: none; }
+  #dots i { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
+            background: rgba(255,255,255,.35); }
+  #overlay { position: fixed; inset: 0; display: grid; place-items: center; color: #888;
+             font: 14px system-ui, sans-serif; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="wrap"><canvas id="screen" tabindex="0"></canvas><div id="dots"></div></div></div>
+<div id="overlay">Connecting…</div>
+
+<script>
+  // engine.js connects to the page's own host; this page is a local file, so
+  // point its socket at the hub instead.
+  const HUB = "127.0.0.1:7380";
+  // A local file isn't "this computer" to the hub, so it needs the hub's
+  // token; the launcher passes it after #t= and it's taken out of the URL.
+  const t = new URLSearchParams(location.hash.slice(1)).get("t");
+  if (t) { window.x86simToken = t; history.replaceState(null, "", location.pathname + location.search); }
+  const RealWebSocket = window.WebSocket;
+  window.WebSocket = class extends RealWebSocket {
+    constructor(url, protocols) { super(String(url).replace(/^wss?:\/\/[^/]*/, "ws://" + HUB), protocols); }
+  };
+</script>
+<script src="http://127.0.0.1:7380/engine.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const HubEngine = window.X86simEngine;
+
+  // The hub leaves a margin around the phone; here the screen fills the window.
+  HubEngine.prototype.fit = function () {
+    const info = { ...this.phoneInfo, ...this.info };
+    const scr = info.screen;
+    const w = this.fw || (scr && scr[0]) || 1206, h = this.fh || (scr && scr[1]) || 2622;
+    const s = Math.min(innerWidth / w, innerHeight / h);
+    this.o.canvas.style.width = w * s + "px";
+    this.o.canvas.style.height = h * s + "px";
+  };
+
+  const params = new URLSearchParams(location.search);
+  const phone = params.get("phone") || "iphone-18-pro";
+  document.title = phone;
+
+  // Smoothness: 60 fps H.264 at the highest sharpness (the hub's defaults are
+  // 30 fps and the middle setting). The stream still follows the window size.
+  try { localStorage.setItem("x86sim_prefs", JSON.stringify({ codec: "h264", quality: 2, fps: 60, volume: 0.8 })); } catch {}
+
+  // The window's inside is the phone's size in points (pt=402x874), title bar
+  // excluded: the launcher passes the size, this corrects for the title bar.
+  const pt = (params.get("pt") || "").split("x").map(Number);
+  if (pt.length === 2 && pt.every((n) => n > 0)) {
+    const fitWindow = () => window.resizeTo(pt[0] + (outerWidth - innerWidth), pt[1] + (outerHeight - innerHeight));
+    fitWindow();
+    setTimeout(fitWindow, 300); // once more after the window manager has placed it
+  }
+  new HubEngine({
+    id: phone, control: true,
+    canvas: $("screen"), stage: $("stage"), wrap: $("wrap"), dots: $("dots"), overlay: $("overlay"),
+  });
+  $("screen").focus();
+</script>
+</body>
+</html>

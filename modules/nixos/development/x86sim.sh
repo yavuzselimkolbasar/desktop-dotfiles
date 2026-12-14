@@ -148,7 +148,9 @@ usage() {
 dots x86sim — Apple's iOS Simulator, in its own container
 
   open        start it and open the hub in your browser (default)
-  mcp         MCP server for Claude Code (already set up as "x86sim")
+  start       start it, nothing else
+  mcp         MCP server for Claude Code ("x86sim" in the Apple folders);
+              stops x86Sim when the last Claude Code session using it ends
   cli ARGS    run an x86sim command inside, e.g. cli device models
   shell       a shell inside the container
   logs        the container's output
@@ -161,14 +163,24 @@ EOF
 }
 
 case ${1:-open} in
-  open | start)
+  open)
     start
     say "x86Sim is running: $hub"
     xdg-open "$hub" >/dev/null 2>&1 &
     ;;
+  start)
+    start
+    say "x86Sim is running: $hub"
+    ;;
   mcp)
     start
-    exec podman exec --interactive "$name" "$(launcher)" mcp
+    # Not exec'd: when Claude Code ends the session (closes the connection),
+    # x86Sim is stopped too, unless another session still uses it. It only
+    # runs while you work on Apple things.
+    podman exec --interactive "$name" "$(launcher)" mcp || true
+    if ! podman exec "$name" pgrep -f -- "x86sim[^ ]* mcp$" >/dev/null 2>&1; then
+      podman stop --time 10 "$name" >/dev/null 2>&1 || true
+    fi
     ;;
   cli)
     shift

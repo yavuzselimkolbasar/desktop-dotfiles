@@ -59,7 +59,7 @@ let
     clipboard-indicator
     menu-fit
   ]
-  ++ lib.optional (placementRules != { }) window-placement;
+  ++ [ window-placement ]; # also needed without rules: one-time requests (apple-dev)
 in
 {
   imports = [

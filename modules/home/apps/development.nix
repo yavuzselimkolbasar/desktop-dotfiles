@@ -193,20 +193,10 @@ lib.mkIf features.development {
     ''
   );
 
-  # Claude Code. With the Apple group it also drives the iOS Simulator: the
-  # "x86sim" MCP server (taps, screen as text, install, launch, logs, tests)
-  # runs inside the simulator's container through `dots x86sim mcp`.
+  # Claude Code. Its "x86sim" MCP server (drives the iOS Simulator) is set up
+  # only in the Apple folders: ./apple.
   programs.claude-code = lib.mkIf features.ai {
     enable = true;
-    mcpServers = lib.mkIf features.apple {
-      x86sim = {
-        command = "dots";
-        args = [
-          "x86sim"
-          "mcp"
-        ];
-      };
-    };
   };
 
   # `cd` into a project with a .envrc / flake and its tools appear.

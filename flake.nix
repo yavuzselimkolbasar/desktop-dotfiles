@@ -67,7 +67,9 @@
             ${./modules/nixos/security/alert.sh} \
             ${./modules/nixos/security/alert-watch.sh} \
             ${./modules/home/flatpak-audit.sh} \
-            ${./modules/nixos/development/x86sim.sh}
+            ${./modules/nixos/development/x86sim.sh} \
+            ${./modules/home/apps/apple/iphone-screen.sh} \
+            ${./modules/home/apps/apple/apple-dev.sh}
           touch $out
         '';
 
