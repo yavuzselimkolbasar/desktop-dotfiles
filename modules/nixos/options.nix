@@ -31,7 +31,7 @@ in
     user = {
       name = mkOption {
         type = types.strMatching "[a-z_][a-z0-9_-]{0,31}";
-        example = "yavuz";
+        example = "alex";
         description = "Login name of the main user (admin, member of wheel).";
       };
       fullName = mkOption {
@@ -115,6 +115,13 @@ in
         '';
       };
       encrypt = enabledByDefault "LUKS2 full-disk encryption";
+      tpmUnlock = enabledByDefault ''
+        unlocking the encrypted disk with the TPM at boot, without typing the
+        passphrase. It needs Secure Boot and a TPM key added once with
+        `sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/disk-main-root`;
+        until then, and whenever the TPM refuses (Secure Boot turned off or its
+        keys changed), the passphrase prompt appears as before
+      '';
       extraMounts = mkOption {
         type = types.attrsOf types.attrs;
         default = { };
@@ -135,6 +142,66 @@ in
     boot = {
       secureBoot = enabledByDefault "Secure Boot with lanzaboote (keys are generated and enrolled automatically)";
       windows = mkEnableOption "Windows dual-boot helpers (`dots windows`, Ctrl+Alt+W)";
+    };
+
+    desktop = {
+      monitors = mkOption {
+        type = types.nullOr types.path;
+        default = null;
+        example = lib.literalExpression "./monitors.xml";
+        description = ''
+          A monitors.xml (what Settings → Displays saves in
+          ~/.config/monitors.xml) for the login screen, so it uses the same
+          primary monitor and layout as the desktop. Copy the file into the
+          host folder after changing the displays. null: the login screen
+          picks a monitor itself.
+        '';
+      };
+      windowPlacement = mkOption {
+        type = types.attrsOf (
+          types.submodule {
+            options = {
+              connector = mkOption {
+                type = types.str;
+                example = "DP-1";
+                description = "Monitor connector, as in monitors.xml.";
+              };
+              x = mkOption {
+                type = types.numbers.between 0 1;
+                default = 0;
+                description = "Left edge, as a fraction of the monitor's usable width.";
+              };
+              y = mkOption {
+                type = types.numbers.between 0 1;
+                default = 0;
+                description = "Top edge, as a fraction of the monitor's usable height.";
+              };
+              width = mkOption {
+                type = types.numbers.between 0 1;
+                default = 1;
+                description = "Width, as a fraction of the monitor's usable width.";
+              };
+              height = mkOption {
+                type = types.numbers.between 0 1;
+                default = 1;
+                description = "Height, as a fraction of the monitor's usable height.";
+              };
+            };
+          }
+        );
+        default = { };
+        example = lib.literalExpression ''
+          {
+            brave-origin = { connector = "DP-1"; width = 0.5; };
+            vesktop = { connector = "DP-1"; x = 0.5; width = 0.5; };
+          }
+        '';
+        description = ''
+          Where app windows open, by window class (StartupWMClass in the app's
+          .desktop file; on Wayland the app id). Every new main window of the
+          app is moved there; dialogs and popups are left alone.
+        '';
+      };
     };
 
     network.nextdnsProfile = mkOption {
@@ -236,6 +303,24 @@ in
           default = [ ];
           example = [ "/mnt/games/saves" ];
           description = "Paths to back up in addition to /home, /etc/nixos and the Secure Boot keys.";
+        };
+      };
+      drive = {
+        uuid = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "1CE61E42E61E1C98";
+          description = ''
+            UUID of a second internal drive (`lsblk -o NAME,UUID,LABEL`) for a
+            daily encrypted restic backup of the same folders as the offline
+            backup, with the same password. The drive stays connected, so
+            ransomware could reach it: keep the offline backup as well. null: off.
+          '';
+        };
+        folder = mkOption {
+          type = types.strMatching "[A-Za-z0-9._-]+";
+          default = "DotsBackup";
+          description = "Folder on that drive holding the restic repository.";
         };
       };
     };

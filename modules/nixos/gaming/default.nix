@@ -9,10 +9,18 @@ let
   # Game Mode itself: what NixOS's gamescopeSession runs, plus Sunshine for
   # the length of the session only.
   gameModeSession = pkgs.writeShellScript "steam-game-mode" ''
+    # On Game Mode's own screen (started from the desktop), hide the text
+    # console's blinking cursor while gamescope starts: a plain black screen.
+    if [ -t 0 ]; then
+      printf '\033[?25l\033[2J' >/dev/tty || true
+    fi
+
     # Only one Steam can run. A desktop Steam (still open, or left over after
     # a logout) would take over this session's start command ("Steam is
-    # already running") and Game Mode would close at once. Close it first, and
-    # force it if it hangs.
+    # already running") and Game Mode would close at once. The desktop
+    # launcher already closed it cleanly (enterGameMode); this is the fallback
+    # for the login screen, forcing it if it hangs. A forced stop makes Steam
+    # verify its files on the next start, which is slower.
     uid=$(${pkgs.coreutils}/bin/id -u)
     if ${pkgs.procps}/bin/pgrep -u "$uid" -x steam >/dev/null; then
       steam -shutdown || true
@@ -28,7 +36,9 @@ let
       systemctl --user start sunshine.service
       trap 'systemctl --user stop sunshine.service' EXIT
     ''}
-    gamescope --steam --adaptive-sync -- steam -tenfoot -pipewire-dmabuf
+    # -steamos3: Steam behaves as on SteamOS. Without it Steam has no "Switch
+    # to Desktop" that works (it never runs steamos-session-select below).
+    gamescope --steam --adaptive-sync -- steam -tenfoot -steamos3 -pipewire-dmabuf
   '';
   gameModeSessionFile =
     (pkgs.writeTextDir "share/wayland-sessions/steam.desktop" ''
@@ -76,7 +86,7 @@ let
     fi
   '';
 
-  # App grid entry on the desktop: start Game Mode, or bring it back to the
+  # The Game Mode button in the start menu: start Game Mode, or bring it back to the
   # front if it is already running.
   enterGameMode = pkgs.writeShellScript "enter-game-mode" ''
     if ${pkgs.systemd}/bin/systemctl is-active --quiet game-mode.service; then
@@ -84,6 +94,19 @@ let
         if [ "$(${pkgs.systemd}/bin/loginctl show-session "$s" -p VTNr --value)" = ${vt} ]; then
           exec ${pkgs.systemd}/bin/loginctl activate "$s"
         fi
+      done
+    fi
+
+    # Close the desktop Steam first, from here: in the desktop session
+    # `steam -shutdown` reaches it and it quits cleanly in a few seconds.
+    # From Game Mode's own session it can't, which meant a 10 second wait and
+    # a forced stop (and Steam then verifies its files on the next start).
+    uid=$(${pkgs.coreutils}/bin/id -u)
+    if ${pkgs.procps}/bin/pgrep -u "$uid" -x steam >/dev/null; then
+      steam -shutdown || true
+      for _ in $(${pkgs.coreutils}/bin/seq 60); do
+        ${pkgs.procps}/bin/pgrep -u "$uid" -x steam >/dev/null || break
+        ${pkgs.coreutils}/bin/sleep 0.25
       done
     fi
     exec ${pkgs.systemd}/bin/systemctl start --no-block game-mode.service
@@ -95,18 +118,28 @@ let
     icon = "steam";
     exec = toString enterGameMode;
     categories = [ "Game" ];
+    # Hidden from the app grid and search: it is a button in ArcMenu instead
+    # (modules/home/gnome/extensions/arcmenu.nix), which still finds it by name.
+    noDisplay = true;
   };
 in
 lib.mkIf config.dotfiles.features.gaming {
   programs.steam = {
     enable = true;
+    # Steam's updater is a 32-bit program that draws its text and progress bar
+    # with FreeType. Without the 32-bit library its window stays blank, so a
+    # long client update in Game Mode looks like a frozen black screen.
+    # extraLibraries adds it for both 32 and 64 bit.
+    package = pkgs.steam.override {
+      extraLibraries = p: [ p.freetype ];
+    };
     extraCompatPackages = [ pkgs.proton-ge-bin ];
-    protontricks.enable = true;
+    protontricks.enable = false; # not used; per-game fixes go through Proton-GE
 
     extraPackages = [ steamos-session-select ];
   };
 
-  # Game Mode: the Steam Deck interface. Open "Game Mode" from the app grid;
+  # Game Mode: the Steam Deck interface. Click the Game Mode button in the start menu;
   # Steam's "Switch to Desktop" closes it and shows the desktop again. It can
   # also be picked as a session with the gear on the login screen.
   services.displayManager.sessionPackages = [ gameModeSessionFile ];

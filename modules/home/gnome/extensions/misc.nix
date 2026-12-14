@@ -1,5 +1,9 @@
 # Small extensions with only a few settings each.
-{ osConfig, ... }:
+{ lib, osConfig, ... }:
+
+let
+  inherit (lib.hm.gvariant) mkDictionaryEntry mkTuple;
+in
 
 {
   dconf.settings = {
@@ -33,14 +37,24 @@
       missing-openssl = false;
     };
 
-    "org/gnome/shell/extensions/just-perfection".support-notifier-type = 0;
+    "org/gnome/shell/extensions/just-perfection" = {
+      support-notifier-type = 0;
+      # Log in to the desktop, not the Activities overview GNOME opens by default.
+      startup-status = 0;
+    };
 
     "org/gnome/shell/extensions/quick-settings-audio-panel".version = 2;
+    # Audio panel placement in Quick Settings, in the format the extension
+    # writes now (panel name -> column, row, position).
     "org/gnome/shell/extensions/libpanel".layout = [
-      [
+      (mkDictionaryEntry [
         "quick-settings-audio-panel@rayzeq.github.io/main"
-        "gnome@main"
-      ]
+        (mkTuple [
+          "primary"
+          0
+          0
+        ])
+      ])
     ];
   };
 }

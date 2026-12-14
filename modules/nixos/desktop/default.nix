@@ -1,8 +1,11 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   theme = import ../../theme.nix pkgs;
   font = f: "${f.name} ${toString f.size}";
+  monitors = config.dotfiles.desktop.monitors;
+  loginScreen = import ./login-screen { inherit lib pkgs; };
+  wallpaper = file: "file:///run/current-system/sw/share/backgrounds/gnome/${file}";
 in
 {
   # GNOME on Wayland, with GDM.
@@ -23,6 +26,18 @@ in
     "application/xhtml+xml" = "brave-origin.desktop";
   };
 
+  # Brave: middle-click autoscroll, like on Windows (click the wheel, move the
+  # mouse to scroll, click again to stop). Chromium has it on Linux but off by
+  # default. An overlay, so every rule that names Brave's exact path (firewall,
+  # Falco) points at this same build.
+  nixpkgs.overlays = [
+    (_final: prev: {
+      brave-origin = prev.brave-origin.override {
+        commandLineArgs = "--enable-blink-features=MiddleClickAutoscroll";
+      };
+    })
+  ];
+
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour
     gnome-user-docs
@@ -42,6 +57,9 @@ in
     theme.cursor.package
   ];
 
+  # GDM finds our login-screen extension here (its data folders).
+  services.displayManager.gdm.extraPackages = [ loginScreen ];
+
   # The login screen looks like the desktop: dark, same accent, cursor,
   # icons and font.
   programs.dconf.profiles.gdm.databases = [
@@ -55,6 +73,47 @@ in
         font-name = font theme.fonts.ui;
         monospace-font-name = font theme.fonts.mono;
       };
+
+      # Same wallpaper as the desktop, drawn by our login-screen extension.
+      settings."org/gnome/desktop/background" = {
+        picture-uri = wallpaper theme.wallpaper.light;
+        picture-uri-dark = wallpaper theme.wallpaper.dark;
+        primary-color = theme.wallpaper.color;
+      };
+
+      # Our login-screen extension (./login-screen): straight to the password
+      # box, wallpaper behind it.
+      settings."org/gnome/shell" = {
+        disable-user-extensions = false;
+        enabled-extensions = [ loginScreen.extensionUuid ];
+      };
     }
   ];
+
+  # The login screen uses the desktop's monitor layout (dotfiles.desktop.monitors),
+  # so it appears on the primary monitor instead of one it picks itself. Mutter
+  # reads a system-wide monitors.xml from /etc/xdg; the greeter's own config
+  # folders get a link too. GDM runs its greeters as gdm-greeter, -2, ... -5.
+  environment.etc."xdg/monitors.xml" = lib.mkIf (monitors != null) { source = monitors; };
+  systemd.tmpfiles.rules = lib.mkIf (monitors != null) (
+    lib.concatMap
+      (
+        name:
+        let
+          home = "/run/gdm/home/${name}";
+        in
+        [
+          "d ${home} 0700 ${name} gdm"
+          "d ${home}/.config 0711 ${name} gdm"
+          "L+ ${home}/.config/monitors.xml - - - - ${monitors}"
+        ]
+      )
+      [
+        "gdm-greeter"
+        "gdm-greeter-2"
+        "gdm-greeter-3"
+        "gdm-greeter-4"
+        "gdm-greeter-5"
+      ]
+  );
 }

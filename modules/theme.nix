@@ -28,6 +28,13 @@ pkgs: {
     size = 24;
   };
 
+  # System sounds (notifications, alerts, volume): KDE Plasma's Ocean set,
+  # softer than the freedesktop default "water drop" ones.
+  sounds = {
+    name = "ocean";
+    package = pkgs.kdePackages.ocean-sound-theme;
+  };
+
   fonts = {
     ui = {
       name = "Inter Italic";

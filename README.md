@@ -103,7 +103,7 @@ Every layer is a switch under `dotfiles.security` and is on by default. All find
 ### 🎮 Gaming
 
 - **Steam** with Proton-GE, gamescope, gamemode and MangoHud (<kbd>F12</kbd>).
-- **Game Mode:** the Steam Deck interface on its own screen next to the desktop. Open "Game Mode" from the app grid; Steam's *Switch to Desktop* brings you back. No logout, no login screen.
+- **Game Mode:** the Steam Deck interface on its own screen next to the desktop. Click the gamepad button at the bottom of the start menu; Steam's *Switch to Desktop* brings you back. No logout, no login screen.
 - **Streaming** (Game Mode only): Sunshine streams to Moonlight or Artemis at home, or from anywhere over Tailscale (`sudo tailscale up --accept-dns=false` once).
   First time, on the desktop:
   1. Run `systemctl --user start sunshine`.
@@ -133,10 +133,10 @@ Each group is a switch under `dotfiles.features`, all on by default.
 - **Design:** dark mode with a blue accent, the Marble shell theme, adw-gtk3, Colloid icons, the Bibata cursor, and the Inter and Adwaita Mono fonts. All of it is defined in [`modules/theme.nix`](modules/theme.nix).
 - **Extensions:** dash-to-panel, ArcMenu, Blur my Shell, Tiling Shell, GSConnect, Caffeine, AppIndicator, Just Perfection, Clipboard Indicator and more.
 - **Apps:**
-  - Brave Origin (default browser) and GNOME Web
+  - Brave Origin (default browser)
   - Vesktop (Discord) and qBittorrent
   - Bitwarden and Ente Auth
-  - Riff (Spotify) and Showtime
+  - Spotify and Showtime
   - Mission Center, Bazaar (app store), OBS, Easy Effects
 
 ### ⚡ Performance

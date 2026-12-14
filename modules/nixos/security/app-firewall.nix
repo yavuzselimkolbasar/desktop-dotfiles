@@ -9,7 +9,7 @@
 # prompt also record the program's checksum, so a Flatpak or container
 # program at the same path can't borrow them either. Steam is the exception:
 # its folders are allowed as a whole, for Game Mode (005-steam).
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   sec = config.dotfiles.security;
@@ -138,6 +138,41 @@ lib.mkIf sec.appFirewall {
           data = "tailscale0";
         };
       }
-    );
+    )
+    # Spotify (modules/home/apps/packages.nix). The program that connects is
+    # share/spotify/.spotify-wrapped; bin/spotify only starts it.
+    // {
+      "008-spotify" = allowPath "008-spotify" "${pkgs.spotify}/share/spotify/.spotify-wrapped";
+    }
+    # Vakt-i Salah (modules/home/apps/vaktisalah) fetches prayer times from the
+    # Diyanet times service, and nowhere else. bin/vaktisalah-gtk-rs is a
+    # wrapper; the program that connects is bin/.vaktisalah-gtk-rs-wrapped.
+    // {
+      "009-vaktisalah" = {
+        name = "009-vaktisalah";
+        enabled = true;
+        action = "allow";
+        duration = "always";
+        operator = {
+          type = "list";
+          operand = "list";
+          sensitive = false;
+          list = [
+            {
+              type = "simple";
+              operand = "process.path";
+              sensitive = false;
+              data = "${pkgs.callPackage ../../home/apps/vaktisalah { }}/bin/.vaktisalah-gtk-rs-wrapped";
+            }
+            {
+              type = "simple";
+              operand = "dest.host";
+              sensitive = false;
+              data = "ezanvakti.emushaf.net";
+            }
+          ];
+        };
+      };
+    };
   };
 }

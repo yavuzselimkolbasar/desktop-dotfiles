@@ -1,0 +1,70 @@
+diff -ru orig/src/main.rs b/src/main.rs
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,5 +1,10 @@
++use std::sync::atomic::{AtomicBool, Ordering};
+ use std::sync::LazyLock;
+ 
++// Set by `--hidden`: the first window is made (so the prayer timer runs) but
++// not shown; the app waits in the tray.
++static START_HIDDEN: AtomicBool = AtomicBool::new(false);
++
+ use chrono::Locale;
+ use gettextrs::{self, bind_textdomain_codeset, bindtextdomain, textdomain};
+ 
+@@ -82,12 +87,12 @@
+             if r {
+                 bindtextdomain(LOCALIZATION_DOMAIN_NAME, "/app/share/locale").unwrap();
+             } else {
+-                bindtextdomain(LOCALIZATION_DOMAIN_NAME, "/usr/share/locale").unwrap();
++                bindtextdomain(LOCALIZATION_DOMAIN_NAME, "@localedir@").unwrap();
+             }
+         }
+         Err(e) => {
+             eprintln!("/app is_exists error: {e}");
+-            bindtextdomain(LOCALIZATION_DOMAIN_NAME, "/usr/share/locale").unwrap();
++            bindtextdomain(LOCALIZATION_DOMAIN_NAME, "@localedir@").unwrap();
+         }
+     }
+     bind_textdomain_codeset(LOCALIZATION_DOMAIN_NAME, "UTF-8").unwrap();
+@@ -115,6 +120,15 @@
+         .map(|arg| arg.to_string_lossy().to_string())
+         .collect();
+ 
++    // --hidden: start in the tray only. If the app is already running, do nothing.
++    if args_str.iter().any(|arg| arg == "--hidden") {
++        if app.windows().is_empty() {
++            START_HIDDEN.store(true, Ordering::SeqCst);
++            app.activate();
++        }
++        return 0;
++    }
++
+     // Check if --toggle flag is present
+     if args_str.iter().any(|arg| arg == "--toggle") {
+         // Toggle window visibility
+@@ -143,8 +157,12 @@
+         let window = MainWindow::new(app);
+         window.read_preferences();
+         window.init_second_tick();
++        // Closing the window only hides it, so the timer keeps running.
++        window.set_hide_on_close(true);
+ 
+-        window.present();
++        if !START_HIDDEN.swap(false, Ordering::SeqCst) {
++            window.present();
++        }
+     } else {
+         let windows = app.windows();
+         let window: &MainWindow = windows.first().unwrap().dynamic_cast_ref().unwrap();
+diff -ru orig/src/window/mod.rs b/src/window/mod.rs
+--- a/src/window/mod.rs
++++ b/src/window/mod.rs
+@@ -260,7 +260,6 @@
+                     play_alert();
+                 });
+ 
+-                self.present();
+             }
+         }
+     }

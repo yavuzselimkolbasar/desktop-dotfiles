@@ -5,7 +5,6 @@
 let
   groups = {
     internet = [
-      "org.gnome.Epiphany"
       "dev.vencord.Vesktop" # Discord, open source: screen sharing with audio on Wayland
       "org.qbittorrent.qBittorrent"
     ];
@@ -18,7 +17,6 @@ let
 
     media = [
       "org.gnome.Showtime" # GNOME's video player
-      "dev.diegovsky.Riff" # Spotify (Premium), native GTK app written in Rust
     ];
 
     system = [
@@ -26,7 +24,6 @@ let
       "io.missioncenter.MissionCenter" # CPU, GPU, memory, disks, apps
       "org.gnome.font-viewer"
       "io.github.sitraorg.sitra"
-      "io.github.eminfedar.vaktisalah-gtk-rs"
     ];
 
     gaming = [
@@ -121,4 +118,25 @@ in
     Nice = 19;
     IOSchedulingClass = "idle";
   };
+
+  # Vesktop's own icon is a Discord logo on a pride-flag background. This
+  # launcher, under the same name in ~/.local/share/applications, replaces the
+  # one the Flatpak exports (that folder is read before Flatpak's) and only
+  # swaps the icon for the plain Discord logo from the icon theme; the rest is
+  # copied from the Flatpak's launcher.
+  xdg.dataFile."applications/dev.vencord.Vesktop.desktop".text = ''
+    [Desktop Entry]
+    Name=Vesktop
+    GenericName=Internet Messenger
+    Comment=Vesktop is a custom Discord desktop app
+    Exec=flatpak run --branch=stable --arch=x86_64 --command=startvesktop --file-forwarding dev.vencord.Vesktop @@u %U @@
+    Icon=discord
+    Terminal=false
+    Type=Application
+    Categories=Network;
+    Keywords=discord;vencord;electron;chat;
+    MimeType=x-scheme-handler/discord;
+    StartupWMClass=vesktop
+    X-Flatpak=dev.vencord.Vesktop
+  '';
 }

@@ -126,6 +126,18 @@ lib.mkIf config.dotfiles.security.intrusionDetection {
         condition = "(evt.type in (open, openat, openat2) and evt.is_open_write=true and fd.typechar='f' and fd.num>=0)";
       }
 
+      # Starting a GPU container (x86sim), the NVIDIA container toolkit's
+      # nvidia-cdi-hook runs ldconfig inside it through runc's in-memory copy
+      # ("memfd:runc_cloned:ldconfig"), which the stock "Fileless execution
+      # via memfd_create" rule reports as critical. Allowed for that hook
+      # only, by its exact store path.
+    ]
+    ++ lib.optional config.hardware.nvidia-container-toolkit.enable {
+      macro = "known_memfd_execution_processes";
+      condition = ''or (proc.exepath = "memfd:runc_cloned:ldconfig" and proc.pexepath = "${lib.getOutput "tools" config.hardware.nvidia-container-toolkit.package}/bin/nvidia-cdi-hook")'';
+      override.condition = "append";
+    }
+    ++ [
       # Info-stealers: browser passwords and cookies, SSH keys, the keyring.
       {
         rule = "Browser secrets read by another program";

@@ -80,6 +80,9 @@ lib.mkIf cfg.enable {
 
   systemd.services.restic-backups-offline = {
     path = [ pkgs.util-linux ];
+    # The drive is mounted in the prepare step; a private /tmp would give each
+    # step its own mounts, and the backup step would see an empty folder.
+    serviceConfig.PrivateTmp = lib.mkForce false;
     unitConfig.ConditionPathExists = device;
     bindsTo = [ deviceUnit ]; # unplugging stops the backup
     after = [ deviceUnit ];

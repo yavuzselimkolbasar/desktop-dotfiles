@@ -80,7 +80,7 @@ serving() { curl -s -o /dev/null --max-time 2 "$hub"; }
 # The settings the container is created with. A container made by an older
 # version of this script (other folders, network or image) is replaced.
 settings_id() {
-  printf '%s\n' "$image" "$GPU" "$sandbox" "$shared" "v3" | sha256sum | cut -c1-16
+  printf '%s\n' "$image" "$GPU" "$sandbox" "$shared" "v5" | sha256sum | cut -c1-16
 }
 
 current() {
@@ -102,15 +102,22 @@ container() {
     # Your user inside (not root), no capabilities, no privilege gain. The
     # hub is published on this computer's 127.0.0.1 only. OpenSnitch asks
     # once about "pasta", which carries the container's connections.
+    # x86Sim listens on the container's own 127.0.0.1, but published ports
+    # arrive at its network address: socat, the container's main process,
+    # passes 7381 on to it. x86Sim then sees this computer's browser and
+    # Claude Code as local, as if it ran outside (no token links needed).
+    # --passwd-entry: you inside, by name, with this home (tools such as
+    # rustup refuse to run when $HOME and the passwd home differ).
     podman run --detach --name "$name" --label "dots.settings=$(settings_id)" \
       --userns=keep-id --cap-drop=all --security-opt=no-new-privileges \
-      --network=pasta --publish 127.0.0.1:7380:7380 --shm-size=2g \
+      --passwd-entry "$(id -un):*:$(id -u):$(id -g)::$HOME:/bin/bash" \
+      --network=pasta --publish 127.0.0.1:7380:7381 --shm-size=2g \
       --device "$gpu" --device /dev/fuse \
       --volume "$sandbox:$HOME" --volume "$shared:$shared" \
       --volume /etc/localtime:/etc/localtime:ro \
       --env HOME="$HOME" --env APPIMAGE_EXTRACT_AND_RUN=1 \
       --workdir "$HOME" \
-      "$image" sleep infinity >/dev/null
+      "$image" socat TCP-LISTEN:7381,fork,reuseaddr TCP:127.0.0.1:7380 >/dev/null
   fi
 }
 

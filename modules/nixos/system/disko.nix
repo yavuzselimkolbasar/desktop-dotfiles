@@ -43,6 +43,13 @@ let
     settings = {
       allowDiscards = true;
       bypassWorkqueues = true; # lower latency on SSDs
+      # Try the TPM first. It only releases the key when Secure Boot is on with
+      # the same keys (PCR 7), so the disk opens without typing on this PC
+      # but not after booting something else. No TPM key enrolled yet, or
+      # refused: the passphrase prompt, as before.
+      crypttabExtraOpts = lib.optional (
+        cfg.tpmUnlock && config.dotfiles.boot.secureBoot
+      ) "tpm2-device=auto";
     };
     content = btrfs;
   };

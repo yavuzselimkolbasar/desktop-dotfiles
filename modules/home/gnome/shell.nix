@@ -7,7 +7,7 @@
         "org.gnome.Nautilus.desktop"
         "brave-origin.desktop"
         "dev.vencord.Vesktop.desktop"
-        "dev.diegovsky.Riff.desktop"
+        "spotify.desktop"
         "page.kramo.Cartridges.desktop"
       ];
       last-selected-power-profile = "performance";

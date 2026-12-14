@@ -35,6 +35,13 @@ in
     dotIcons.enable = true;
   };
 
+  # Home Manager exports XCURSOR_SIZE (24) for every app. X11 apps (Steam,
+  # Spotify, ...) prefer it over the size GNOME gives them (Xcursor.size), and
+  # with fractional scaling GNOME runs them at 2x and shrinks them again: the
+  # cursor becomes a dot. Left empty, libXcursor falls back to GNOME's value.
+  # Wayland apps don't need it: GTK reads GNOME's setting, Qt defaults to 24.
+  home.sessionVariables.XCURSOR_SIZE = lib.mkForce "";
+
   # Qt apps (OpenSnitch prompts, qBittorrent, ...) follow GTK's fonts and dark
   # style and draw Adwaita title bars instead of their own.
   qt = {
@@ -42,7 +49,10 @@ in
     platformTheme.name = "gtk3";
     style.name = "adwaita-dark";
   };
-  home.packages = [ pkgs.qadwaitadecorations-qt6 ];
+  home.packages = [
+    pkgs.qadwaitadecorations-qt6
+    theme.sounds.package
+  ];
   home.sessionVariables.QT_WAYLAND_DECORATION = "adwaita";
   systemd.user.sessionVariables.QT_WAYLAND_DECORATION = "adwaita";
 
@@ -76,6 +86,11 @@ in
     };
 
     "org/gnome/shell/extensions/user-theme".name = theme.shellTheme;
+
+    "org/gnome/desktop/sound" = {
+      theme-name = theme.sounds.name;
+      event-sounds = true;
+    };
 
     "org/gnome/desktop/background" = background // {
       picture-uri = wallpaper theme.wallpaper.light;
