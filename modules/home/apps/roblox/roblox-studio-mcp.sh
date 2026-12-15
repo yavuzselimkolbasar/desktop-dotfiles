@@ -11,23 +11,33 @@
 #
 # Environment: APP (Flatpak id), DATA (Vinegar's data folder, outside the sandbox).
 
+# The Vinegar sandbox Studio runs in. A sandbox can outlive Studio (a
+# process still inside it), so the one with Studio wins; else any.
 instance() {
-  flatpak ps --columns=instance,application | awk -v app="$APP" '$2 == app { print $1; exit }'
+  local all inst
+  all=$(flatpak ps --columns=instance,application | awk -v app="$APP" '$2 == app { print $1 }')
+  for inst in $all; do
+    if flatpak enter "$inst" sh -c 'grep -qs "[R]obloxStudioBeta" /proc/[0-9]*/cmdline' 2>/dev/null; then
+      echo "$inst"
+      return
+    fi
+  done
+  echo "$all" | head -n 1
 }
 
-inst=$(instance)
-if [ -z "$inst" ]; then
+if ! pgrep -f 'RobloxStudioBeta\.exe' >/dev/null; then
   echo "roblox-studio-mcp: starting Roblox Studio" >&2
   setsid flatpak run --command=vinegar "$APP" >/dev/null 2>&1 </dev/null &
-  for _ in $(seq 60); do
-    inst=$(instance)
-    [ -n "$inst" ] && break
-    sleep 0.5
+  # Studio itself, not only its sandbox (Vinegar may still be updating it).
+  for _ in $(seq 45); do
+    pgrep -f 'RobloxStudioBeta\.exe' >/dev/null && break
+    sleep 1
   done
-  if [ -z "$inst" ]; then
-    echo "roblox-studio-mcp: Vinegar didn't start; open Roblox Studio and reconnect (/mcp)" >&2
-    exit 1
-  fi
+fi
+inst=$(instance)
+if [ -z "$inst" ]; then
+  echo "roblox-studio-mcp: Vinegar didn't start; open Roblox Studio and reconnect (/mcp)" >&2
+  exit 1
 fi
 
 # The newest Studio version that ships the MCP server. Vinegar keeps one

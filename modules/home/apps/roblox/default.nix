@@ -7,6 +7,8 @@
 #  - roblox-check: types, lint and formatting of a Rojo project in one
 #    command, without Studio, for agents to run after every change.
 #  - The Rojo plugin in Studio, matching the rojo command.
+#  - roblox-dev: the "Roblox Development" button (Studio + the lead Claude
+#    chat that runs several agents in parallel).
 { lib, osConfig, pkgs, ... }:
 
 let
@@ -58,9 +60,31 @@ let
     runtimeEnv.DEFS = robloxTypes;
     text = builtins.readFile ./roblox-check.sh;
   };
+
+  # The "Roblox Development" button (./roblox-dev.sh). rojo, graphify, claude
+  # and ptyxis come from the user's and the system's packages.
+  roblox-dev = pkgs.writeShellApplication {
+    name = "roblox-dev";
+    runtimeInputs = [ pkgs.iproute2 ];
+    text = builtins.readFile ./roblox-dev.sh;
+  };
 in
 lib.mkIf (features.development && features.roblox) {
-  home.packages = [ roblox-check ] ++ lib.optional features.ai roblox-studio-mcp;
+  home.packages = [
+    roblox-check
+  ]
+  ++ lib.optionals features.ai [
+    roblox-studio-mcp
+    roblox-dev
+  ];
+
+  xdg.desktopEntries.roblox-dev = lib.mkIf features.ai {
+    name = "Roblox Development";
+    comment = "Roblox Studio and the lead Claude Code chat, which works with several agents in parallel";
+    icon = "org.vinegarhq.Vinegar.studio";
+    exec = "roblox-dev";
+    categories = [ "Development" ];
+  };
 
   # Studio reads plugins from %LOCALAPPDATA%\Roblox\Plugins, which Vinegar
   # keeps in its appdata folder.
