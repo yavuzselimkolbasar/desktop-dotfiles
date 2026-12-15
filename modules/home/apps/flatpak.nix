@@ -17,6 +17,7 @@ let
 
     media = [
       "org.gnome.Showtime" # GNOME's video player
+      "org.blender.Blender" # 3D modelling (official build: Cycles renders on the NVIDIA GPU)
     ];
 
     system = [
@@ -94,6 +95,17 @@ in
           # The app store installs and updates other apps through Flatpak itself.
           "io.github.kolunmi.Bazaar"."Session Bus Policy"."org.freedesktop.Flatpak" = "talk";
           # Termius keeps its own keys: no access to ~/.ssh (where the honeypot key is).
+
+          # Blender asks for the whole disk; it gets Documents (game projects,
+          # e.g. Roblox models to import in Studio) and Downloads (assets).
+          # devices=all: CUDA/OptiX rendering needs /dev/nvidia*, not just dri.
+          "org.blender.Blender".Context = {
+            filesystems = [
+              "xdg-documents"
+              "xdg-download"
+            ];
+            devices = [ "all" ];
+          };
         }
         // lib.optionalAttrs features.gaming (
           # Installing Proton versions and Steam skins needs write access;
