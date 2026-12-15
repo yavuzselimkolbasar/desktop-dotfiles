@@ -1,6 +1,6 @@
 # Apps from Flathub, grouped by purpose. Installed in the background after login
 # and updated daily.
-{ lib, osConfig, ... }:
+{ config, lib, osConfig, ... }:
 
 let
   groups = {
@@ -138,6 +138,11 @@ in
         })
       ))
       { global.Context.filesystems = themeFiles ++ lib.optionals sandboxed hostHidden; }
+      # Blender reads its add-ons and startup scripts from a fixed folder managed
+      # by ./blender-mcp (the per-version one changes with every Flatpak update).
+      (lib.optionalAttrs features.ai {
+        "org.blender.Blender".Environment.BLENDER_USER_SCRIPTS = "${config.home.homeDirectory}/.var/app/org.blender.Blender/data/scripts";
+      })
     ];
   };
 
