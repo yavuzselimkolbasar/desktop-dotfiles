@@ -1,0 +1,29 @@
+# UniRig (https://github.com/VAST-AI-Research/UniRig, MIT): predicts a skeleton
+# and skinning weights for a 3D model. Built by the `unirig` command from the
+# pinned source that Nix places in the build context as ./unirig.
+# Everything comes from prebuilt wheels: flash-attention would otherwise
+# compile for hours.
+ARG BASE
+FROM ${BASE}
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       libgl1 libegl1 libglib2.0-0 libxrender1 libxi6 libxkbcommon0 libsm6 \
+       libxxf86vm1 libxfixes3 libgomp1 libusb-1.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY unirig /opt/unirig
+WORKDIR /opt/unirig
+
+# requirements.txt lists flash_attn unpinned (a source build): use the wheel below.
+RUN grep -v '^flash_attn' requirements.txt > /tmp/req.txt \
+    && pip install --no-cache-dir -r /tmp/req.txt \
+    && pip install --no-cache-dir spconv-cu124 \
+    && pip install --no-cache-dir torch_scatter torch_cluster \
+       -f https://data.pyg.org/whl/torch-2.5.1+cu124.html \
+    && pip install --no-cache-dir \
+       https://github.com/Dao-AILab/flash-attention/releases/download/v2.7.4.post1/flash_attn-2.7.4.post1+cu12torch2.5cxx11abiFALSE-cp311-cp311-linux_x86_64.whl \
+    && pip install --no-cache-dir numpy==1.26.4
+
+# Model weights come from Hugging Face on first use, into a volume.
+ENV HF_HOME=/cache/huggingface
