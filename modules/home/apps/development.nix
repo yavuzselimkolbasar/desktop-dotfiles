@@ -100,6 +100,7 @@ let
         opencode
         codex
         gemini-cli
+        python3 # scripts that agent skills and workspaces run (e.g. icm-architect)
       ];
       extensions = with vscode-extensions; [
         anthropic.claude-code
@@ -200,6 +201,27 @@ lib.mkIf features.development {
     enable = true;
   };
 
+  # Agent skills, shared by every AI tool: Claude Code reads ~/.claude/skills,
+  # Codex and Gemini CLI read ~/.agents/skills. Pinned to a commit like the
+  # editor extensions; read the new version before bumping the rev.
+  #  - icm-architect: lays a project out as numbered folders with small
+  #    contract files, so an agent knows what to read and do at each step
+  #    ("ICM this", "build me a workspace for X"). Its _tools scripts need
+  #    python3 (in the ai group above).
+  home.file = lib.mkIf features.ai (
+    let
+      icm-architect = pkgs.fetchFromGitHub {
+        owner = "RinDig";
+        repo = "icm-architect";
+        rev = "8bc2f5610d3843b3ffa31a142effe6b6337fef3c";
+        hash = "sha256-cWdUgG8R+b+eanioSQ1Ovf+i4YEwimegqGHUPC3TMkE=";
+      };
+    in
+    {
+      ".claude/skills/icm-architect".source = icm-architect;
+      ".agents/skills/icm-architect".source = icm-architect;
+    }
+  );
   # `cd` into a project with a .envrc / flake and its tools appear.
   programs.direnv = {
     enable = true;

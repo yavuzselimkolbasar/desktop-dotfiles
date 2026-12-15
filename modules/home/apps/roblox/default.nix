@@ -62,4 +62,37 @@ lib.mkIf (features.development && features.roblox) {
   # Studio reads plugins from %LOCALAPPDATA%\Roblox\Plugins, which Vinegar
   # keeps in its appdata folder.
   home.file.".var/app/${app}/data/vinegar/appdata/Roblox/Plugins/Rojo.rbxm".source = rojoPlugin;
+
+  # How Studio looks. Vinegar has no settings for these, so they are written
+  # into its Wine registry files: only while Wine isn't running (it would
+  # overwrite them), and again after Vinegar recreates the prefix.
+  #  - LogPixels 192: GNOME gives X11 apps (Wine is one) a framebuffer at
+  #    twice the desktop's size and scales it down to each display (XWayland
+  #    native scaling, sharp at 150%), so Wine draws at 2 × 96 DPI or Studio
+  #    comes out half size.
+  #  - ClearType with Wine's normal gamma (1400): the new prefix had
+  #    grayscale smoothing with gamma 0, which made text thin and washed out.
+  home.activation.vinegarDisplay =
+    let
+      values = {
+        LogPixels = "dword:000000c0";
+        FontSmoothing = ''"2"'';
+        FontSmoothingType = "dword:00000002";
+        FontSmoothingGamma = "dword:00000578";
+      };
+      sedArgs = lib.concatMapStringsSep " " (
+        name: "-e ${lib.escapeShellArg "s/^\"${name}\"=.*$/\"${name}\"=${values.${name}}/"}"
+      ) (lib.attrNames values);
+    in
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      prefix="$HOME/.var/app/${app}/data/vinegar/prefixes/studio"
+      if [ -e "$prefix/user.reg" ] && ! ${pkgs.procps}/bin/pgrep -u "$USER" -f "${app}/data/vinegar/kombucha" >/dev/null; then
+        for reg in "$prefix/system.reg" "$prefix/user.reg"; do
+          new=$(${pkgs.gnused}/bin/sed ${sedArgs} "$reg")
+          if [ "$new" != "$(cat "$reg")" ]; then
+            if [ -z "''${DRY_RUN:-}" ]; then printf '%s\n' "$new" >"$reg"; fi
+          fi
+        done
+      fi
+    '';
 }
