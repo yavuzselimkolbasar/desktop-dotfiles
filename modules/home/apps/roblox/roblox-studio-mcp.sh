@@ -60,10 +60,16 @@ run=(
 # becomes the host Studio connects to (port 13469) and every later one
 # relays through it, so when the agent that started first quits, the others
 # lose Studio. A keeper host with no agent attached therefore starts first:
-# every agent's StudioMCP is then a relay, and agents come and go freely. It
-# runs inside the sandbox, so it ends with Studio.
+# every agent's StudioMCP is then a relay, and agents come and go freely.
+# Its input stays open only while Studio runs in the sandbox: when Studio
+# closes (or never starts within 3 minutes), the input ends, the keeper
+# exits and the sandbox can close too.
 if ! ss -Hltn 'sport = :13469' | grep -q .; then
-  setsid flatpak enter "$inst" sh -c 'sleep infinity | exec "$@"' keeper "${run[@]}" \
+  # shellcheck disable=SC2016 # the $ belong to the inner sh
+  setsid flatpak enter "$inst" sh -c '
+    studio() { grep -qs "[R]obloxStudioBeta" /proc/[0-9]*/cmdline; }
+    { i=0; until studio || [ $i -ge 90 ]; do sleep 2; i=$((i + 1)); done
+      while studio; do sleep 5; done; } | exec "$@"' keeper "${run[@]}" \
     >/dev/null 2>&1 </dev/null &
   for _ in $(seq 40); do
     ss -Hltn 'sport = :13469' | grep -q . && break
