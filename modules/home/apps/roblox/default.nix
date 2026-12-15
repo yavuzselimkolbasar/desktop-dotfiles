@@ -80,7 +80,7 @@ lib.mkIf (features.development && features.roblox) {
 
   xdg.desktopEntries.roblox-dev = lib.mkIf features.ai {
     name = "Roblox Development";
-    comment = "Roblox Studio and the lead Claude Code chat, which works with several agents in parallel";
+    comment = "Roblox Studio, the lead Claude Code chat (several agents in parallel), Obsidian and Blender";
     icon = "org.vinegarhq.Vinegar.studio";
     exec = "roblox-dev";
     categories = [ "Development" ];

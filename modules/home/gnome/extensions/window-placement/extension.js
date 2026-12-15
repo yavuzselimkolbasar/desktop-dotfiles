@@ -1,12 +1,14 @@
 // Opens chosen apps at a fixed place on a fixed monitor. GNOME has no window
 // rules of its own. Two kinds of rules, both a monitor connector ("primary"
-// for the main monitor) and a rectangle in fractions of its usable area:
+// for the main monitor, "secondary" for the first other one) and a
+// rectangle in fractions of its usable area:
 //  - rules.json, next to this file (dotfiles.desktop.windowPlacement): every
 //    window of a class, always.
 //  - one-time requests: a launcher (like apple-dev) writes
 //    $XDG_RUNTIME_DIR/window-placement-once.json just before it opens windows:
 //    [{ "class": "codium" | "title": "iPhone", "expires": <unix ms>,
-//       "connector": "primary", "x": 0, "y": 0, "width": 0.5, "height": 1 }]
+//       "connector": "primary", "x": 0, "y": 0, "width": 0.5, "height": 1,
+//       "minimize": false }]   (minimize: place it, then minimize it)
 //    The next window that matches takes the request (it is then used up).
 //    They win over rules.json.
 import Gio from 'gi://Gio';
@@ -158,6 +160,10 @@ export default class WindowPlacement extends Extension {
         console.log(`window-placement: ${win.get_wm_class()} "${win.get_title()}" -> ${rule.connector}`);
         this._chosen.set(win, rule);
         this._place(win, rule);
+        // "minimize": true opens the window out of the way (a tool the user
+        // needs running but not in front, e.g. Blender for the AI agents).
+        if (rule.minimize)
+            win.minimize();
         for (const ms of SETTLE_MS) {
             const timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
                 this._timeouts?.delete(timeout);
@@ -173,8 +179,18 @@ export default class WindowPlacement extends Extension {
     }
 
     _monitorFor(connector) {
+        const primary = global.display.get_primary_monitor();
         if (connector === 'primary')
-            return global.display.get_primary_monitor();
+            return primary;
+        // The first monitor that isn't the main one (the main one if there is
+        // only one), so launchers need no connector names.
+        if (connector === 'secondary') {
+            for (let i = 0; i < global.display.get_n_monitors(); i++) {
+                if (i !== primary)
+                    return i;
+            }
+            return primary;
+        }
         return global.backend.get_monitor_manager().get_monitor_for_connector(connector);
     }
 
