@@ -163,6 +163,7 @@ let
   required = lib.optionalAttrs features.roblox {
     "luau-lsp.server.path" = bin "luau-lsp";
     "stylua.styluaPath" = bin "stylua";
+    "luau-lsp.sourcemap.rojoPath" = bin "rojo";
   };
   requiredFile = (pkgs.formats.json { }).generate "vscodium-required.json" required;
 in

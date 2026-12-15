@@ -1,0 +1,56 @@
+# Roblox Studio's own MCP server (StudioMCP.exe, shipped with Studio) for
+# Claude Code and other AI tools. Studio runs in Wine inside the Vinegar
+# Flatpak; this starts StudioMCP.exe *inside that same sandbox*
+# (`flatpak enter`), because Studio connects to it over a local WebSocket and
+# from a second sandbox (`flatpak run`) that connection hangs and the AI sees
+# no tools (vinegarhq/vinegar#1013).
+#
+# Speaks MCP on stdin/stdout. Starts Studio if it isn't running yet. In
+# Studio, turn on Assistant → ⋯ → Manage MCP Servers → "Enable Studio as MCP
+# server" once; the tools show up as soon as Studio connects.
+#
+# Environment: APP (Flatpak id), DATA (Vinegar's data folder, outside the sandbox).
+
+instance() {
+  flatpak ps --columns=instance,application | awk -v app="$APP" '$2 == app { print $1; exit }'
+}
+
+inst=$(instance)
+if [ -z "$inst" ]; then
+  echo "roblox-studio-mcp: starting Roblox Studio" >&2
+  setsid flatpak run --command=vinegar "$APP" >/dev/null 2>&1 </dev/null &
+  for _ in $(seq 60); do
+    inst=$(instance)
+    [ -n "$inst" ] && break
+    sleep 0.5
+  done
+  if [ -z "$inst" ]; then
+    echo "roblox-studio-mcp: Vinegar didn't start; open Roblox Studio and reconnect (/mcp)" >&2
+    exit 1
+  fi
+fi
+
+# The newest Studio version that ships the MCP server. Vinegar keeps one
+# folder per Studio version and downloads it on first launch.
+studio=""
+for dir in "$DATA"/versions/*/; do
+  if [ -e "$dir/StudioMCP.exe" ] && { [ -z "$studio" ] || [ "$dir" -nt "$studio" ]; }; then
+    studio=$dir
+  fi
+done
+if [ -z "$studio" ]; then
+  echo "roblox-studio-mcp: no StudioMCP.exe yet; let Vinegar finish installing Studio, then reconnect (/mcp)" >&2
+  exit 1
+fi
+
+# `flatpak enter` starts with an almost empty environment: give Wine the
+# same folders Vinegar uses inside the sandbox.
+sandbox="$HOME/.var/app/$APP"
+exec flatpak enter "$inst" env \
+  HOME="$HOME" \
+  XDG_CACHE_HOME="$sandbox/cache" \
+  XDG_CONFIG_HOME="$sandbox/config" \
+  XDG_DATA_HOME="$sandbox/data" \
+  WINEPREFIX="$DATA/prefixes/studio" \
+  WINEDEBUG=-all \
+  "$DATA/kombucha/bin/wine" "${studio}StudioMCP.exe"

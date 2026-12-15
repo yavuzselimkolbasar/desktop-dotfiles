@@ -173,6 +173,27 @@ lib.mkIf sec.appFirewall {
           ];
         };
       };
+    }
+    # Roblox Studio (dotfiles.features.roblox) runs in Vinegar's own Wine
+    # build, which Vinegar downloads into its data folder (kombucha-<date>).
+    # Every Wine process (Studio, wineserver, StudioMCP) runs from there. A
+    # prompt that goes unanswered while the splash screen is up denies Studio,
+    # which then hangs on the splash forever: login and settings never load.
+    # Like Steam, the folder is allowed as a whole, since it changes with each
+    # Wine update.
+    // lib.optionalAttrs (config.dotfiles.features.development && config.dotfiles.features.roblox) {
+      "010-vinegar" = {
+        name = "010-vinegar";
+        enabled = true;
+        action = "allow";
+        duration = "always";
+        operator = {
+          type = "regexp";
+          operand = "process.path";
+          sensitive = false;
+          data = "^${lib.escapeRegex home}/\\.var/app/org\\.vinegarhq\\.Vinegar/data/vinegar/kombucha-[0-9]+/";
+        };
+      };
     };
   };
 }
