@@ -687,7 +687,9 @@ true
 
 
 Whether to enable Roblox development: Studio (through Vinegar), Rojo, Wally, Luau LSP,
-StyLua, Selene, Lune and darklua (needs ` development `)
+StyLua, Selene, Lune and darklua; ` roblox-check ` for types, lint and
+formatting, and Studio’s MCP server for AI tools (` roblox-studio-mcp `,
+with ` ai `) (needs ` development `)
 \.
 
 
