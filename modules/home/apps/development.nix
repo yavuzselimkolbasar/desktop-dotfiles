@@ -38,6 +38,20 @@ let
       };
     };
 
+  # agent-browser drives a Chrome. Its own `agent-browser install` downloads
+  # a prebuilt Chrome, which can't run here (no nix-ld), so it is pointed at
+  # the nixpkgs Chromium instead. Baked into the command, so it works in any
+  # shell without logging out and back in.
+  agent-browser = pkgs.symlinkJoin {
+    name = "agent-browser";
+    paths = [ pkgs.agent-browser ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/agent-browser \
+        --set-default AGENT_BROWSER_EXECUTABLE_PATH ${lib.getExe pkgs.chromium}
+    '';
+  };
+
   # Scan a skill before installing it: `skillspector <folder | git URL>`
   # (./skillspector.sh). NVIDIA SkillSpector, pinned, run offline in Podman.
   skillspector =
@@ -123,6 +137,8 @@ let
         gemini-cli
         python3 # scripts that agent skills and workspaces run (e.g. icm-architect)
         skillspector # check a skill before installing it
+        obscura # light headless browser for agents: `obscura fetch <url>`
+        agent-browser # real browser agents click through (Vercel)
       ];
       extensions = with vscode-extensions; [
         anthropic.claude-code
