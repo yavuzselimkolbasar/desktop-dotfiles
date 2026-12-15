@@ -42,15 +42,33 @@ if [ -z "$studio" ]; then
   echo "roblox-studio-mcp: no StudioMCP.exe yet; let Vinegar finish installing Studio, then reconnect (/mcp)" >&2
   exit 1
 fi
-
 # `flatpak enter` starts with an almost empty environment: give Wine the
 # same folders Vinegar uses inside the sandbox.
 sandbox="$HOME/.var/app/$APP"
-exec flatpak enter "$inst" env \
-  HOME="$HOME" \
-  XDG_CACHE_HOME="$sandbox/cache" \
-  XDG_CONFIG_HOME="$sandbox/config" \
-  XDG_DATA_HOME="$sandbox/data" \
-  WINEPREFIX="$DATA/prefixes/studio" \
-  WINEDEBUG=-all \
+run=(
+  env
+  HOME="$HOME"
+  XDG_CACHE_HOME="$sandbox/cache"
+  XDG_CONFIG_HOME="$sandbox/config"
+  XDG_DATA_HOME="$sandbox/data"
+  WINEPREFIX="$DATA/prefixes/studio"
+  WINEDEBUG=-all
   "$DATA/kombucha/bin/wine" "${studio}StudioMCP.exe"
+)
+
+# Several agents at once (Claude Code, Codex, ...): the first StudioMCP.exe
+# becomes the host Studio connects to (port 13469) and every later one
+# relays through it, so when the agent that started first quits, the others
+# lose Studio. A keeper host with no agent attached therefore starts first:
+# every agent's StudioMCP is then a relay, and agents come and go freely. It
+# runs inside the sandbox, so it ends with Studio.
+if ! ss -Hltn 'sport = :13469' | grep -q .; then
+  setsid flatpak enter "$inst" sh -c 'sleep infinity | exec "$@"' keeper "${run[@]}" \
+    >/dev/null 2>&1 </dev/null &
+  for _ in $(seq 40); do
+    ss -Hltn 'sport = :13469' | grep -q . && break
+    sleep 0.25
+  done
+fi
+
+exec flatpak enter "$inst" "${run[@]}"

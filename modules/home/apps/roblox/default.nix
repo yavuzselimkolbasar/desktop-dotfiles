@@ -34,7 +34,10 @@ let
 
   roblox-studio-mcp = pkgs.writeShellApplication {
     name = "roblox-studio-mcp";
-    runtimeInputs = [ pkgs.gawk ];
+    runtimeInputs = [
+      pkgs.gawk
+      pkgs.iproute2 # ss: is a StudioMCP host already listening?
+    ];
     # flatpak itself comes from the system (services.flatpak).
     runtimeEnv.APP = app;
     text = ''

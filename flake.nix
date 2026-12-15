@@ -72,6 +72,7 @@
             ${./modules/home/apps/apple/apple-dev.sh} \
             ${./modules/home/apps/roblox/roblox-studio-mcp.sh} \
             ${./modules/home/apps/roblox/roblox-check.sh} \
+            ${./modules/home/apps/skillspector.sh} \
             ${./modules/home/apps/vodka/vodka-sandbox.sh}
           touch $out
         '';

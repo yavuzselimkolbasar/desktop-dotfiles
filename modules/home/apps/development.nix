@@ -38,6 +38,27 @@ let
       };
     };
 
+  # Scan a skill before installing it: `skillspector <folder | git URL>`
+  # (./skillspector.sh). NVIDIA SkillSpector, pinned, run offline in Podman.
+  skillspector =
+    let
+      rev = "c007ff84b7f66ef6984cd4e01b0cf1df81ad3e55";
+    in
+    pkgs.writeShellApplication {
+      name = "skillspector";
+      runtimeInputs = [ pkgs.git ]; # podman comes from the system
+      runtimeEnv = {
+        REV = builtins.substring 0 12 rev;
+        SRC = pkgs.fetchFromGitHub {
+          owner = "NVIDIA";
+          repo = "SkillSpector";
+          inherit rev;
+          hash = "sha256-IKfOaJapTaRxt4nn+u89mNu4mZvfgDPrHmFH90SAxk4=";
+        };
+      };
+      text = builtins.readFile ./skillspector.sh;
+    };
+
   groups = {
     development = {
       packages = with pkgs; [
@@ -101,6 +122,7 @@ let
         codex
         gemini-cli
         python3 # scripts that agent skills and workspaces run (e.g. icm-architect)
+        skillspector # check a skill before installing it
       ];
       extensions = with vscode-extensions; [
         anthropic.claude-code
@@ -204,6 +226,7 @@ lib.mkIf features.development {
   # Agent skills, shared by every AI tool: Claude Code reads ~/.claude/skills,
   # Codex and Gemini CLI read ~/.agents/skills. Pinned to a commit like the
   # editor extensions; read the new version before bumping the rev.
+  #  Every skill here was checked with `skillspector` first.
   #  - icm-architect: lays a project out as numbered folders with small
   #    contract files, so an agent knows what to read and do at each step
   #    ("ICM this", "build me a workspace for X"). Its _tools scripts need
