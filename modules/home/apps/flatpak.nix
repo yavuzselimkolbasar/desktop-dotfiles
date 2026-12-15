@@ -18,6 +18,7 @@ let
     media = [
       "org.gnome.Showtime" # GNOME's video player
       "org.blender.Blender" # 3D modelling (official build: Cycles renders on the NVIDIA GPU)
+      "md.obsidian.Obsidian" # notes: Markdown vaults (e.g. a game project's design notes)
     ];
 
     system = [
@@ -105,6 +106,11 @@ in
               "xdg-download"
             ];
             devices = [ "all" ];
+          };
+
+          # Obsidian asks for the whole home folder; vaults live in Documents.
+          "md.obsidian.Obsidian".Context = {
+            filesystems = [ "xdg-documents" ];
           };
         }
         // lib.optionalAttrs features.gaming (
