@@ -121,7 +121,6 @@ let
 
     # Native mods
     x ${x3gps} gps; put gps/x3GPS.dll mods/x3GPS.dll
-    x ${turkish} tr; put tr/gta6_tr.dll mods/gta6_tr.dll
 
     # Menyoo (trainer build, no network code)
     x ${menyoo} my; m=my/Menyoo-DX12-v4.3.1-Windows-x64

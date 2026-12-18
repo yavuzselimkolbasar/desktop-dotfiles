@@ -167,7 +167,11 @@ lib.mkIf enabled {
   systemd.user.services.gta6-discord-rpc = lib.mkIf cfg.mods {
     Unit.Description = "GTA VI Discord Rich Presence";
     Service = {
-      ExecStart = "${pkgs.python3}/bin/python3 -I ${mods.rpc}/gta6_rpc.py --config-file ${home}/.config/gta6-discord-rpc/config.json";
+      ExecStartPre = pkgs.writeShellScript "gta6-discord-rpc-config" ''
+        ${pkgs.jq}/bin/jq --arg s "$XDG_RUNTIME_DIR/.flatpak/dev.vencord.Vesktop/xdg-run/discord-ipc-0" \
+          '.paths.ipc_socket = $s' ${home}/.config/gta6-discord-rpc/config.json > "$XDG_RUNTIME_DIR/gta6-discord-rpc.json"
+      '';
+      ExecStart = "${pkgs.python3}/bin/python3 -I ${mods.rpc}/gta6_rpc.py --config-file %t/gta6-discord-rpc.json";
       Restart = "on-failure";
       RestartSec = 10;
     };
