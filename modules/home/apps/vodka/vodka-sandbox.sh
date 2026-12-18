@@ -300,6 +300,9 @@ if ((play)); then
   set -- -- --console "${VODKA_CONSOLE:-series-s}" -- ${VODKA_GAME_ARGS:-}
   # gamemode (performance CPU governor, priority) while the game runs: it
   # registers this process from outside the sandbox, where its service is.
-  exec gamemoderun "${pre[@]}" bwrap "${args[@]}" --chdir "$app" bash "$app/linux/$script" "$@"
+  # Registered by PID (this process becomes pasta/bwrap): gamemoderun's
+  # LD_PRELOAD would reach pasta and vpn-up.sh and break bwrap's uid map.
+  gamemoded -r$$ >/dev/null 2>&1 || true
+  exec "${pre[@]}" bwrap "${args[@]}" --chdir "$app" bash "$app/linux/$script" "$@"
 fi
 exec "${pre[@]}" bwrap "${args[@]}" --chdir "$app" bash "$app/linux/$script" "$@"
