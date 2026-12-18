@@ -1,7 +1,4 @@
-# The settings every machine can change, as typed and documented NixOS options.
-# A host sets them in hosts/<name>/default.nix under `dotfiles = { ... };`.
-# Wrong values (e.g. gpu = "nvdia") fail with a clear error at build time.
-# `nix build .#docs` renders this file as a reference page.
+# Options
 { config, lib, ... }:
 
 let
@@ -216,6 +213,10 @@ in
       anywhere, SSH). Inactive until `sudo tailscale up --accept-dns=false`;
       no logs are sent to Tailscale
     '';
+    network.mullvad = enabledByDefault ''
+      Mullvad VPN: the daemon, the desktop app and a switch in GNOME's quick
+      settings. Off until you log in with your account number in the app
+    '';
     network.tailscaleGameModeOnly = mkOption {
       type = types.bool;
       default = false;
@@ -258,8 +259,6 @@ in
       '';
     };
 
-    # Every layer reports to the same place: a desktop notification plus
-    # `journalctl -t dots-alert`, summarised by `dots security`.
     security = {
       antivirus = {
         enable = enabledByDefault "ClamAV with signature updates every 4 hours and a weekly full scan (uses about 1.5 GB of RAM)";
@@ -304,9 +303,6 @@ in
       };
     };
 
-    # VODKA (github.com/skuza-oss/vodka) runs an Xbox Series title from your own
-    # game files through Proton, here inside a bubblewrap sandbox with no network
-    # and no access to your files (modules/home/apps/vodka).
     vodka = {
       gameDir = mkOption {
         type = types.nullOr types.str;
@@ -348,6 +344,29 @@ in
         description = ''
           Environment for the game (VODKA's LARP_* settings, VODKA_CONSOLE,
           VODKA_GAME_ARGS). In-game picture settings stay in each save folder.
+        '';
+      };
+      mods = mkOption {
+        type = types.bool;
+        default = false;
+        description = ''
+          The reviewed mods (modules/home/apps/vodka/mods.nix): VISE with its
+          scripts and plugins, native mods, Menyoo and the Discord Rich
+          Presence helper, pinned by checksum. The game folder gets a writable
+          layer in `dataDir`/runner for their settings and logs.
+        '';
+      };
+      network = mkOption {
+        type = types.enum [
+          "none"
+          "mullvad"
+        ];
+        default = "none";
+        description = ''
+          Internet for the sandbox. "none": no network. "mullvad": only
+          through the Mullvad tunnel (wg0-mullvad); the app firewall blocks
+          everything else, so with Mullvad off the game is offline. Needs
+          `network.mullvad` and `security.appFirewall`.
         '';
       };
     };

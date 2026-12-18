@@ -1,9 +1,4 @@
-# Read-only btrfs snapshots with snapper. Your user can browse
-# /home/.snapshots/<n>/snapshot to get old versions back, but cannot change or
-# delete them, so ransomware running as your user cannot either.
-#
-# Big, replaceable data lives in its own subvolumes, which snapshots skip:
-# caches, Steam games and Flatpak runtimes (the offline backup skips them too).
+# Backup: snapshots
 { config, lib, ... }:
 
 let
@@ -33,7 +28,6 @@ lib.mkIf config.dotfiles.backup.snapshots {
         TIMELINE_LIMIT_QUARTERLY = 0;
         TIMELINE_LIMIT_YEARLY = 0;
       };
-      # The system itself is rebuilt from /etc/nixos; this keeps /var/lib and /etc.
       root = {
         SUBVOLUME = "/";
         TIMELINE_CREATE = true;
@@ -48,14 +42,14 @@ lib.mkIf config.dotfiles.backup.snapshots {
     };
   };
 
-  # `v` creates a btrfs subvolume when the path doesn't exist yet (a plain
-  # folder on other filesystems) and leaves existing folders alone.
   systemd.tmpfiles.settings.snapshots = {
     "/.snapshots".v.mode = "0750";
     "/home/.snapshots".v.mode = "0750";
     "${home}/.local".d = owned;
     "${home}/.local/share".d = owned;
-    "${home}/.cache".v = owned // { mode = "0700"; };
+    "${home}/.cache".v = owned // {
+      mode = "0700";
+    };
     "${home}/.local/share/flatpak".v = owned;
   }
   // lib.optionalAttrs config.dotfiles.features.gaming {

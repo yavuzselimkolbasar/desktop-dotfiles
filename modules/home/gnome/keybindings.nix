@@ -1,6 +1,4 @@
-# Every keyboard shortcut in one place.
-# `none` disables a GNOME default; custom shortcuts are a plain list below and
-# their dconf paths (custom0, custom1, ...) are generated.
+# Keybindings
 { lib, osConfig, ... }:
 
 let
@@ -25,7 +23,8 @@ let
     command = "dots windows";
   };
 
-  customPath = i: "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom${toString i}/";
+  customPath =
+    i: "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom${toString i}/";
 
   customSettings = lib.listToAttrs (
     lib.imap0 (i: shortcut: {

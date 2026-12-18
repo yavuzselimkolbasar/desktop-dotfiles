@@ -1,5 +1,4 @@
-# Our own GNOME Shell extension for the login screen (GDM): opens straight on
-# the password box and shows the wallpaper. The code is in extension.js.
+# Login screen
 { lib, pkgs }:
 
 let
@@ -9,7 +8,7 @@ let
     name = "Login screen";
     description = "Picks the only user right away and shows the wallpaper on the login screen.";
     shell-version = [ (lib.versions.major pkgs.gnome-shell.version) ];
-    session-modes = [ "gdm" ]; # loaded by GDM only, never in your session
+    session-modes = [ "gdm" ];
   };
 in
 pkgs.runCommand "gnome-shell-extension-login-screen"

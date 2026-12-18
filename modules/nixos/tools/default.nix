@@ -1,9 +1,14 @@
-{ config, lib, pkgs, ... }:
+# dots command
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   source = config.dotfiles.source;
 
-  # dots-sync: takes the configuration from its git repository (sync.sh).
   sync = pkgs.writeShellApplication {
     name = "dots-sync";
     runtimeInputs = with pkgs; [
@@ -43,8 +48,6 @@ in
 {
   environment.systemPackages = [ dots ];
 
-  # The weekly update (maintenance) takes the configuration the same way. If
-  # GitHub can't be reached it still updates the flake inputs.
   systemd.services.nixos-upgrade.preStart = lib.mkIf (
     config.system.autoUpgrade.enable && source.repository != null
   ) (lib.mkBefore "${lib.getExe sync} || true");

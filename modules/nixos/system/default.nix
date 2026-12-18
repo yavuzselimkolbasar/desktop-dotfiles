@@ -1,3 +1,4 @@
+# System
 {
   imports = [
     ./boot.nix

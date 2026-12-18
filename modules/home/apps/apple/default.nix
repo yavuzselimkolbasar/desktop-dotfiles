@@ -1,12 +1,10 @@
-# iOS work with the simulator (dotfiles.features.apple), on top of the
-# system's `dots x86sim` (modules/nixos/development):
-#  - "Apple Development": one button that opens the phone's screen, VSCodium
-#    and Claude Code on ~/Developer/x86sim. In the app grid and as a
-#    double-click file in ~/Projects/apple.
-#  - iphone-screen [PHONE]: just the phone's screen in its own window.
-#  - Claude Code's "x86sim" MCP server only in the Apple folders (.mcp.json),
-#    so x86Sim no longer starts with every Claude Code session.
-{ lib, osConfig, pkgs, ... }:
+# Apple development
+{
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
 
 let
   features = osConfig.dotfiles.features;
@@ -29,8 +27,6 @@ let
     text = builtins.readFile ./apple-dev.sh;
   };
 
-  # Project-scoped MCP server: Claude Code reads .mcp.json from the folder it
-  # starts in and the folders above it. It asks once to approve it.
   mcp = (pkgs.formats.json { }).generate "mcp.json" {
     mcpServers.x86sim = {
       command = "dots";
@@ -56,7 +52,6 @@ lib.mkIf features.apple {
   };
 
   home.file = {
-    # Double-click in Files (it asks Run or Display: see below).
     "Projects/apple/Apple Development".source = lib.getExe apple-dev;
   }
   // lib.optionalAttrs claude {
@@ -64,7 +59,5 @@ lib.mkIf features.apple {
     "Projects/apple/.mcp.json".source = mcp;
   };
 
-  # Files runs a script you double-click only after asking (default: opens it
-  # as text). Needed for the button in ~/Projects/apple.
   dconf.settings."org/gnome/nautilus/preferences".executable-text-activation = "ask";
 }

@@ -1,12 +1,10 @@
-# Daily encrypted backups with restic to a folder on a second internal drive
-# (dotfiles.backup.drive). The same folders and retention as the offline
-# backup (offline.nix) and the same repository password.
-#
-# Unlike the offline drive this one stays connected, so ransomware or a
-# Windows problem could reach it: it is the always-current copy, protecting
-# against a dead SSD or a broken install. The offline USB backup is the copy
-# nothing can reach.
-{ config, lib, pkgs, ... }:
+# Backup: drive
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.dotfiles.backup.drive;
@@ -14,7 +12,7 @@ let
 
   device = "/dev/disk/by-uuid/${cfg.uuid}";
   mountpoint = "/run/dots-backup-drive";
-  state = "/var/lib/dots-backup"; # shared with offline.nix: same password
+  state = "/var/lib/dots-backup";
 in
 lib.mkIf (cfg.uuid != null) {
   services.restic.backups.drive = {
@@ -23,17 +21,17 @@ lib.mkIf (cfg.uuid != null) {
     initialize = true;
     timerConfig = {
       OnCalendar = "daily";
-      Persistent = true; # missed while the PC was off: runs at the next start
+      Persistent = true;
       RandomizedDelaySec = "1h";
     };
     inhibitsSleep = true;
-    createWrapper = true; # `sudo restic-drive snapshots`
+    createWrapper = true;
 
     paths = [
       "/home"
       "/etc/nixos"
     ]
-    ++ lib.optional config.dotfiles.boot.secureBoot "/var/lib/sbctl" # Secure Boot keys
+    ++ lib.optional config.dotfiles.boot.secureBoot "/var/lib/sbctl"
     ++ config.dotfiles.backup.offline.extraPaths;
     exclude = [
       "/home/*/.cache"
@@ -42,7 +40,7 @@ lib.mkIf (cfg.uuid != null) {
       "/home/*/.steam"
     ];
     extraBackupArgs = [
-      "--one-file-system" # skips nested subvolumes: snapshots, Steam, x86sim, containers
+      "--one-file-system"
       "--exclude-caches"
     ];
     pruneOpts = [
@@ -85,8 +83,6 @@ lib.mkIf (cfg.uuid != null) {
 
   systemd.services.restic-backups-drive = {
     path = [ pkgs.util-linux ];
-    # The drive is mounted in the prepare step; a private /tmp would give each
-    # step its own mounts, and the backup step would see an empty folder.
     serviceConfig.PrivateTmp = lib.mkForce false;
   };
 }

@@ -1,7 +1,10 @@
-# One way to report a security event, used by every layer: `dots-alert`
-# logs it (journalctl -t dots-alert) and shows a desktop notification.
-# `dots-alert-watch` feeds Falco and ClamAV findings into it.
-{ config, lib, pkgs, ... }:
+# Security: alerts
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   sec = config.dotfiles.security;

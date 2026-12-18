@@ -1,3 +1,4 @@
+# GNOME input
 { lib, osConfig, ... }:
 
 let

@@ -1,5 +1,4 @@
-# Example machine. The installer writes a file like this for each new machine.
-# Every option is documented in docs/options.md (`nix build .#docs`).
+# Host: example
 {
   imports = [ ./hardware.nix ];
 
@@ -32,24 +31,24 @@
       windows = true;
     };
 
-    network.nextdnsProfile = null; # Quad9
+    network.nextdnsProfile = null;
 
     security = {
       antivirus = {
         enable = true;
-        realtime = true; # scan files in your home folder when opened
+        realtime = true;
       };
-      appFirewall = true; # OpenSnitch: ask before programs go online
-      intrusionDetection = true; # Falco
+      appFirewall = true;
+      intrusionDetection = true;
       ransomwareTraps = true;
-      honeypots = true; # fake secrets that catch info-stealers
+      honeypots = true;
       apparmor = true;
       sandboxFlatpaks = true;
     };
 
     backup = {
-      snapshots = true; # hourly btrfs snapshots of /home
-      offline.enable = true; # restic to a USB drive labelled DOTS-BACKUP
+      snapshots = true;
+      offline.enable = true;
     };
     features = {
       gaming = true;
@@ -63,6 +62,5 @@
     };
   };
 
-  # The NixOS release this machine was installed with. Never change it.
   system.stateVersion = "26.05";
 }

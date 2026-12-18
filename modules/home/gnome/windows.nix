@@ -1,3 +1,4 @@
+# GNOME windows
 { ... }:
 
 {
@@ -13,7 +14,7 @@
       attach-modal-dialogs = false;
       center-new-windows = true;
       dynamic-workspaces = false;
-      edge-tiling = false; # Tiling Shell handles snapping
+      edge-tiling = false;
       overlay-key = "Super_L";
     };
   };

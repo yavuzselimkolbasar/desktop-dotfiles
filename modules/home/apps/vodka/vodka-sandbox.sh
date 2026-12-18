@@ -5,10 +5,22 @@
 #   - VODKA (+ your imported runtimes) at /opt/vodka and the game at
 #     /run/media/vodka-game, both read-only
 #   - a private home: ~/$DATA_DIR/home (Proton prefix, saves, caches)
-# No network, no D-Bus, keyring or SSH/GPG agents, none of your own files.
+# No network (or only Mullvad: NET below), no D-Bus, keyring or SSH/GPG
+# agents, none of your own files.
 #
 # Set by Nix (modules/home/apps/vodka): VODKA, LAUNCHER_RUNTIME, SETTINGS,
-# SHORTCUTS, UMU, PROTON_GE, GAME_DIR, DATA_DIR, GAME_NAME.
+# SHORTCUTS, UMU, PROTON_GE, GAME_DIR, DATA_DIR, GAME_NAME, and optionally
+# MODS (the reviewed mod files, mods.nix), NET ("none" or "mullvad"), PASTA
+# and RESOLV (net.nix).
+#
+# With MODS, the program folder is VODKA + runtimes + MODS read-only, with a
+# writable layer on top in ~/$DATA_DIR/runner: what VISE, Menyoo and the
+# other mods write (settings, logs) lands there and survives updates.
+#
+# With NET=mullvad the sandbox gets a network from pasta (a copy of its own,
+# net.nix) instead of none. pasta binds its sockets to wg0-mullvad, and the
+# app firewall (security/app-firewall.nix, 011/012-vodka) lets that copy out
+# only through wg0-mullvad. With Mullvad off, the game is offline.
 
 usage() {
   cat >&2 <<EOF
@@ -36,6 +48,9 @@ export PATH="$PATH:/run/wrappers/bin:/run/current-system/sw/bin"
 here="$HOME/$DATA_DIR"
 sandbox_home="$here/home"
 runtimes="$here/runtimes"
+upper="$here/runner"
+work="$here/.runner-work"
+: "${MODS:=}" "${NET:=none}" "${PASTA:=}" "${RESOLV:=}"
 app=/opt/vodka
 game_mount=/run/media/vodka-game
 
@@ -152,7 +167,7 @@ done
 run=/run/user/$(id -u)
 args=(
   --die-with-parent --new-session
-  --unshare-user --unshare-pid --unshare-uts --unshare-cgroup-try --unshare-net
+  --unshare-user --unshare-pid --unshare-uts --unshare-cgroup-try
   --hostname vodka
   # read-only system
   --ro-bind /nix/store /nix/store
@@ -190,8 +205,30 @@ args=(
   --setenv LARP_GAME_EXE "$game_mount/game_scarlett_master.exe"
 )
 # VODKA plus the imported runtimes as one read-only folder (runtimes on top).
+layers=(--overlay-src "$VODKA")
 if [[ -d $runtimes ]] && [[ -n $(ls -A "$runtimes") ]]; then
-  args+=(--overlay-src "$VODKA" --overlay-src "$runtimes" --ro-overlay "$app")
+  layers+=(--overlay-src "$runtimes")
+fi
+if [[ -n $MODS ]]; then
+  # The writable layer needs every folder of the layers below as a writable
+  # folder of its own (store folders are read-only, and overlayfs would copy
+  # that up), and a writable copy of each settings file the mods change.
+  mkdir -p "$upper" "$work"
+  for layer in "$VODKA" "$runtimes" "$MODS"; do
+    [[ -d $layer ]] || continue
+    (cd "$layer" && find . -type d ! -path './.seed*' -print0) |
+      (cd "$upper" && xargs -0 mkdir -p)
+  done
+  while IFS= read -r -d '' file; do
+    rel=${file#"$MODS/.seed/"}
+    [[ -e $upper/$rel ]] || install -D -m 644 "$file" "$upper/$rel"
+  done < <(find "$MODS/.seed" -type f -print0)
+  layers+=(--overlay-src "$MODS")
+  args+=("${layers[@]}" --overlay "$upper" "$work" "$app")
+  # VISE starts as an xinput1_4.dll beside vodka.exe; Wine must prefer it.
+  args+=(--setenv WINEDLLOVERRIDES "xinput1_4=n,b")
+elif ((${#layers[@]} > 2)); then
+  args+=("${layers[@]}" --ro-overlay "$app")
 else
   args+=(--ro-bind "$VODKA" "$app")
 fi
@@ -227,19 +264,35 @@ while IFS='=' read -r name _; do
   esac
 done < <(env)
 
+# Network: none (a network namespace of its own with nothing in it), or
+# pasta's, bound to the Mullvad tunnel. DNS goes to Mullvad's resolver in
+# the tunnel.
+net=(--unshare-net)
+pre=()
+if [[ $NET == mullvad ]]; then
+  [[ -x $PASTA && -f $RESOLV ]] || die "NET=mullvad needs PASTA and RESOLV"
+  ip -o link show wg0-mullvad >/dev/null 2>&1 ||
+    die "Mullvad is not connected (no wg0-mullvad): connect it first"
+  net=(--uid "$(id -u)" --gid "$(id -g)" --ro-bind "$RESOLV" /etc/resolv.conf)
+  pre=("$PASTA" --config-net --quiet --ipv4-only --no-map-gw
+    --tcp-ports none --udp-ports none --tcp-ns none --udp-ns none
+    --outbound-if4 wg0-mullvad --)
+fi
+args+=("${net[@]}")
+
 if [[ $mode == launcher ]]; then
   args+=(--setenv WEBKIT_DISABLE_DMABUF_RENDERER 1)
-  exec bwrap "${args[@]}" --chdir "$app" "$LAUNCHER_RUNTIME/bin/vodka-launcher-runtime" \
+  exec "${pre[@]}" bwrap "${args[@]}" --chdir "$app" "$LAUNCHER_RUNTIME/bin/vodka-launcher-runtime" \
     -c "exec $app/vodka-launcher-native"
 fi
 if ((shell)); then
-  exec bwrap "${args[@]}" --chdir "$HOME" bash
+  exec "${pre[@]}" bwrap "${args[@]}" --chdir "$HOME" bash
 fi
 if ((play)); then
   # shellcheck disable=SC2086 # VODKA_GAME_ARGS holds several arguments
   set -- -- --console "${VODKA_CONSOLE:-series-s}" -- ${VODKA_GAME_ARGS:-}
   # gamemode (performance CPU governor, priority) while the game runs: it
   # registers this process from outside the sandbox, where its service is.
-  exec gamemoderun bwrap "${args[@]}" --chdir "$app" bash "$app/linux/$script" "$@"
+  exec gamemoderun "${pre[@]}" bwrap "${args[@]}" --chdir "$app" bash "$app/linux/$script" "$@"
 fi
-exec bwrap "${args[@]}" --chdir "$app" bash "$app/linux/$script" "$@"
+exec "${pre[@]}" bwrap "${args[@]}" --chdir "$app" bash "$app/linux/$script" "$@"

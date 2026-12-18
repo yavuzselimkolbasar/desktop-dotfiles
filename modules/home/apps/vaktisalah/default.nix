@@ -1,12 +1,4 @@
-# Vakt-i Salah: prayer times from Diyanet, with a warning before each prayer.
-# Built here instead of using the Flathub app, with tray-only.patch:
-#   --hidden     starts in the tray only (used at login), no window
-#   closing      the window hides it; the app and its timer keep running
-#   the warning  is a notification and a sound, no window popping up
-# Upstream has no Cargo.lock. This one was resolved from exactly the crate
-# versions Flathub builds the same release with (its cargo-sources.json).
-# Used by ../packages.nix (app + autostart) and by the app firewall
-# (modules/nixos/security/app-firewall.nix), so both see the same store path.
+# Vakt-i Salah
 {
   lib,
   rustPlatform,
@@ -43,16 +35,16 @@ rustPlatform.buildRustPackage rec {
 
   nativeBuildInputs = [
     pkg-config
-    blueprint-compiler # the window layout (ui/*.blp) is compiled at build time
-    gettext # build.rs compiles the translations with msgfmt
+    blueprint-compiler
+    gettext
     wrapGAppsHook4
   ];
 
   buildInputs = [
     gtk4
     libadwaita
-    alsa-lib # the warning sound
-    dbus # the tray icon
+    alsa-lib
+    dbus
   ];
 
   postInstall = ''

@@ -1,10 +1,7 @@
-# Windows-style taskbar at the bottom.
+# Dash to Panel
 { lib, ... }:
 
 let
-  # Settings are looked up by the monitor's EDID id, then by its index. Only
-  # indexes are listed: they cover every screen (VMs, TVs, new monitors) the
-  # same way, and keep monitor serial numbers out of this public repository.
   monitors = [
     "0"
     "1"

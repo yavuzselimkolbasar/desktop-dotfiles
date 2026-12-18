@@ -1,6 +1,4 @@
-# `nix run .#vm`: boots the installer ISO in QEMU with UEFI and a 60 GB disk,
-# to try the installer without touching real hardware. The disk is kept in
-# ~/.cache/dots-vm; delete that folder to start over.
+# Installer VM
 {
   writeShellApplication,
   qemu_kvm,

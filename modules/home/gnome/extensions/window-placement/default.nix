@@ -1,7 +1,9 @@
-# A small extension of our own that opens chosen apps at a fixed place
-# (dotfiles.desktop.windowPlacement); the code is in extension.js. Built here
-# for the installed GNOME, with the rules as a JSON file next to the code.
-{ lib, pkgs, rules }:
+# Extension: window placement
+{
+  lib,
+  pkgs,
+  rules,
+}:
 
 let
   uuid = "window-placement@desktop-dotfiles";

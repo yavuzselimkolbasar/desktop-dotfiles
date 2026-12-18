@@ -1,3 +1,4 @@
+# Hardware
 {
   imports = [
     ./cpu.nix

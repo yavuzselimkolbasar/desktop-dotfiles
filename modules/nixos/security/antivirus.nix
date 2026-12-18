@@ -1,7 +1,4 @@
-# ClamAV. Real-time: clamonacc scans files anywhere in the home folder when
-# they are opened, blocks infected ones and moves them to quarantine. Scheduled:
-# a full scan once a week. Signatures update every 4 hours. Detections are
-# reported by dots-alert-watch (alerts.nix).
+# Security: antivirus
 { config, lib, ... }:
 
 let
@@ -10,8 +7,6 @@ let
   home = "/home/${user}";
   quarantine = "/var/lib/clamav/quarantine";
 
-  # Never scanned: snapshots (copies of /home), caches, installed games (the
-  # rest of Steam's folder is: programs there get network in Game Mode).
   excluded = [
     "^/proc/"
     "^/sys/"
@@ -25,21 +20,18 @@ let
     "^/home/[^/]+/\\.local/share/x86sim-sandbox/"
   ];
 
-  # The same, for real-time protection, relative to the home folder.
   onAccessSkipped = [
     ".cache"
     ".local/share/Steam/steamapps"
     ".local/share/flatpak"
     ".local/share/containers"
     ".local/share/x86sim-sandbox"
-    # Downloaded toolchains and package caches: rewritten often, very many files.
     ".cargo/registry"
     ".rustup"
     ".npm"
   ];
 
   restartOnFailure = {
-    # The first start can come before the signatures are downloaded.
     Restart = "on-failure";
     RestartSec = "2min";
   };
@@ -48,8 +40,6 @@ lib.mkIf cfg.enable {
   services.clamav = {
     updater = {
       enable = true;
-      # Each update makes the scanner reload its 1 GB database: every 4 hours
-      # is fresh enough without the hourly CPU and memory spikes.
       interval = "*-*-* 00/4:00:00";
     };
 
@@ -61,12 +51,10 @@ lib.mkIf cfg.enable {
     }
     // lib.optionalAttrs cfg.realtime {
       OnAccessIncludePath = home;
-      # Plain folder paths here (no patterns): machine-managed data that is
-      # opened constantly or is huge, where scanning would only slow things down.
       OnAccessExcludePath = map (folder: "${home}/${folder}") (onAccessSkipped ++ cfg.realtimeExclude);
-      OnAccessExcludeUname = "clamav"; # the scanner opening files itself
-      OnAccessPrevention = true; # opening waits for the scan; infected files are denied
-      OnAccessExtraScanning = true; # also catches files created or moved in
+      OnAccessExcludeUname = "clamav";
+      OnAccessPrevention = true;
+      OnAccessExtraScanning = true;
       OnAccessMaxFileSize = "100M";
     };
 
@@ -89,10 +77,8 @@ lib.mkIf cfg.enable {
   systemd.services.clamav-clamonacc.unitConfig = lib.mkIf cfg.realtime { StartLimitIntervalSec = 0; };
   systemd.services.clamav-freshclam.serviceConfig = restartOnFailure;
 
-  # A missed weekly scan (computer off) runs at the next boot.
   systemd.timers.clamdscan.timerConfig.Persistent = true;
 
-  # Scanning gives way to games and everything else.
   systemd.slices.system-clamav.sliceConfig = {
     CPUWeight = 20;
     IOWeight = 20;
@@ -106,8 +92,7 @@ lib.mkIf cfg.enable {
     };
   };
 
-  # Watching the whole home folder needs one inotify watch per folder; the
-  # usual limit (524288, a NixOS default) can run out with big projects or
-  # game libraries. Above that default, below anything a host sets itself.
-  boot.kernel.sysctl."fs.inotify.max_user_watches" = lib.mkIf cfg.realtime (lib.mkOverride 900 1048576);
+  boot.kernel.sysctl."fs.inotify.max_user_watches" = lib.mkIf cfg.realtime (
+    lib.mkOverride 900 1048576
+  );
 }

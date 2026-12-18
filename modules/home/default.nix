@@ -1,12 +1,11 @@
-# Home Manager entry point for the main user. Machine settings are read from
-# the NixOS options through `osConfig.dotfiles`.
+# Home Manager
 { osConfig, ... }:
 
 {
   imports = [
-    ./apps # nix packages, flatpaks, mangohud
-    ./gnome # shell, appearance, keybindings, extensions
-    ./security.nix # OpenSnitch prompts
+    ./apps
+    ./gnome
+    ./security.nix
   ];
 
   home.username = osConfig.dotfiles.user.name;

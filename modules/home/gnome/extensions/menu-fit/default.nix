@@ -1,5 +1,4 @@
-# A small extension of our own that keeps the start menu (ArcMenu) as wide as
-# the taskbar icon row next to it, a little wider; the code is in extension.js.
+# Extension: menu fit
 { lib, pkgs }:
 
 let

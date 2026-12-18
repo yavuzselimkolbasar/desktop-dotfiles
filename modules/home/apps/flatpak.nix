@@ -1,11 +1,15 @@
-# Apps from Flathub, grouped by purpose. Installed in the background after login
-# and updated daily.
-{ config, lib, osConfig, ... }:
+# Flatpak apps
+{
+  config,
+  lib,
+  osConfig,
+  ...
+}:
 
 let
   groups = {
     internet = [
-      "dev.vencord.Vesktop" # Discord, open source: screen sharing with audio on Wayland
+      "dev.vencord.Vesktop"
       "org.qbittorrent.qBittorrent"
     ];
 
@@ -16,14 +20,14 @@ let
     ];
 
     media = [
-      "org.gnome.Showtime" # GNOME's video player
-      "org.blender.Blender" # 3D modelling (official build: Cycles renders on the NVIDIA GPU)
-      "md.obsidian.Obsidian" # notes: Markdown vaults (e.g. a game project's design notes)
+      "org.gnome.Showtime"
+      "org.blender.Blender"
+      "md.obsidian.Obsidian"
     ];
 
     system = [
       "io.github.kolunmi.Bazaar"
-      "io.missioncenter.MissionCenter" # CPU, GPU, memory, disks, apps
+      "io.missioncenter.MissionCenter"
       "org.gnome.font-viewer"
       "io.github.sitraorg.sitra"
     ];
@@ -42,18 +46,15 @@ let
   enabledGroups =
     removeAttrs groups (lib.optional (!features.gaming) "gaming")
     // lib.optionalAttrs features.development {
-      development = [ "com.termius.Termius" ]; # SSH client
+      development = [ "com.termius.Termius" ];
     }
     // lib.optionalAttrs (features.development && features.ai) {
-      ai = [ "com.jeffser.Alpaca" ]; # chat with the local Ollama models
+      ai = [ "com.jeffser.Alpaca" ];
     }
     // lib.optionalAttrs (features.development && features.roblox) {
-      roblox = [ "org.vinegarhq.Vinegar" ]; # Roblox Studio
+      roblox = [ "org.vinegarhq.Vinegar" ];
     };
 
-  # Read-only access to the desktop's theme, icons, cursor and fonts, so Flatpak
-  # apps look like the rest of the desktop (../gnome/appearance.nix links them
-  # here). Those links point into /nix/store, which holds no secrets.
   themeFiles = [
     "~/.icons:ro"
     "~/.themes:ro"
@@ -80,26 +81,17 @@ in
     packages = lib.concatLists (lib.attrValues enabledGroups);
     update.auto = {
       enable = true;
-      onCalendar = "daily"; # browser security fixes arrive quickly
+      onCalendar = "daily";
     };
 
-    # Tighter bubblewrap sandboxes: no app sees the whole home folder or host
-    # filesystem, even if it asks for it. Apps keep the specific folders they
-    # request (Downloads, Pictures, ...). Grant more per app below, or in Flatseal.
     overrides.settings = lib.foldl' lib.recursiveUpdate { } [
       (lib.optionalAttrs sandboxed (
         {
           global.Context.sockets = [ "!ssh-auth" ];
-          # `flatpak-spawn --host` runs anything outside the sandbox: closed by default.
           global."Session Bus Policy"."org.freedesktop.Flatpak" = "none";
 
-          # The app store installs and updates other apps through Flatpak itself.
           "io.github.kolunmi.Bazaar"."Session Bus Policy"."org.freedesktop.Flatpak" = "talk";
-          # Termius keeps its own keys: no access to ~/.ssh (where the honeypot key is).
 
-          # Blender asks for the whole disk; it gets Documents (game projects,
-          # e.g. Roblox models to import in Studio) and Downloads (assets).
-          # devices=all: CUDA/OptiX rendering needs /dev/nvidia*, not just dri.
           "org.blender.Blender".Context = {
             filesystems = [
               "xdg-documents"
@@ -108,14 +100,11 @@ in
             devices = [ "all" ];
           };
 
-          # Obsidian asks for the whole home folder; vaults live in Documents.
           "md.obsidian.Obsidian".Context = {
             filesystems = [ "xdg-documents" ];
           };
         }
         // lib.optionalAttrs features.gaming (
-          # Installing Proton versions and Steam skins needs write access;
-          # Cartridges only reads the game list.
           lib.genAttrs [ "net.davidotek.pupgui2" "io.github.Foldex.AdwSteamGtk" ] (_: {
             Context.filesystems = [
               "~/.steam"
@@ -130,33 +119,24 @@ in
           }
         )
       ))
-      # Apps you allowed to run commands outside their sandbox
-      # (dotfiles.security.flatpakHostAccess), e.g. a game launcher.
       (lib.optionalAttrs sandboxed (
         lib.genAttrs osConfig.dotfiles.security.flatpakHostAccess (_: {
           "Session Bus Policy"."org.freedesktop.Flatpak" = "talk";
         })
       ))
       { global.Context.filesystems = themeFiles ++ lib.optionals sandboxed hostHidden; }
-      # Blender reads its add-ons and startup scripts from a fixed folder managed
-      # by ./blender-mcp (the per-version one changes with every Flatpak update).
       (lib.optionalAttrs features.ai {
-        "org.blender.Blender".Environment.BLENDER_USER_SCRIPTS = "${config.home.homeDirectory}/.var/app/org.blender.Blender/data/scripts";
+        "org.blender.Blender".Environment.BLENDER_USER_SCRIPTS =
+          "${config.home.homeDirectory}/.var/app/org.blender.Blender/data/scripts";
       })
     ];
   };
 
-  # Installing and updating apps happens in the background, at idle priority.
   systemd.user.services.flatpak-managed-install.Service = {
     Nice = 19;
     IOSchedulingClass = "idle";
   };
 
-  # Vesktop's own icon is a Discord logo on a pride-flag background. This
-  # launcher, under the same name in ~/.local/share/applications, replaces the
-  # one the Flatpak exports (that folder is read before Flatpak's) and only
-  # swaps the icon for the plain Discord logo from the icon theme; the rest is
-  # copied from the Flatpak's launcher.
   xdg.dataFile."applications/dev.vencord.Vesktop.desktop".text = ''
     [Desktop Entry]
     Name=Vesktop

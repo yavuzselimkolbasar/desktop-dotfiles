@@ -1,19 +1,19 @@
-# Credential honeypots: fake secrets in the places info-stealers search first
-# (cloud keys, SSH keys, crypto wallets, saved git tokens). Nothing on this
-# system uses them, so any program that opens one is treated as malware:
-# dots-alert-watch pauses it (SIGSTOP) and alerts, like the ransomware traps.
-#
-# The values are fake, derived from the hostname so each machine differs.
-# SSH and git never read them: the key has a non-default name and no .pub
-# (so the GNOME keyring doesn't load it), and no git credential helper is set.
-{ config, lib, pkgs, ... }:
+# Security: honeypots
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   user = config.dotfiles.user.name;
   home = "/home/${user}";
   host = config.networking.hostName;
 
-  fake = purpose: len: builtins.substring 0 len (builtins.hashString "sha512" "dots-honeypot-${host}-${purpose}");
+  fake =
+    purpose: len:
+    builtins.substring 0 len (builtins.hashString "sha512" "dots-honeypot-${host}-${purpose}");
   upper = purpose: len: lib.toUpper (fake purpose len);
 
   decoys = {
@@ -55,18 +55,16 @@ let
   };
 
   quote = s: "\"${s}\"";
-  touches = field: lib.concatMapStringsSep " or " (path: "${field} = ${quote path}") (lib.attrNames decoys);
+  touches =
+    field: lib.concatMapStringsSep " or " (path: "${field} = ${quote path}") (lib.attrNames decoys);
 
-  # Programs that list folders, index files or scan them without being
-  # malware. Matched by where they run from (their Nix package), since a
-  # process name is easy to fake.
   allowed = [
     pkgs.nautilus
     config.services.gvfs.package
-    pkgs.localsearch # GNOME's file indexer
-    pkgs.tinysparql # its database (formerly tracker)
-    pkgs.glycin-loaders # sandboxed image loaders used for thumbnails
-    config.services.clamav.package # `dots scan` (clamdscan opens the files itself)
+    pkgs.localsearch
+    pkgs.tinysparql
+    pkgs.glycin-loaders
+    config.services.clamav.package
   ];
 in
 lib.mkIf config.dotfiles.security.honeypots {
@@ -89,7 +87,7 @@ lib.mkIf config.dotfiles.security.honeypots {
         mode = "0600";
         inherit user;
         group = "users";
-        argument = content; # NixOS escapes line breaks for tmpfiles
+        argument = content;
       };
     }) decoys;
 

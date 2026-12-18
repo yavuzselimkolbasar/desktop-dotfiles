@@ -1,3 +1,4 @@
+# Locale
 { config, ... }:
 
 let

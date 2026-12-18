@@ -1,17 +1,10 @@
-# Ransomware traps: hidden decoy files with tempting names in the user's
-# folders. Nothing legitimate ever writes, renames or deletes them, so Falco
-# treats any such change as an attack: dots-alert-watch pauses the process at
-# once (SIGSTOP) and alerts. Reading them (backups, antivirus, indexing) is fine.
-#
-# systemd-tmpfiles (root) creates a decoy only when it is missing, and is the
-# one writer the rule ignores.
+# Security: ransomware traps
 { config, lib, ... }:
 
 let
   user = config.dotfiles.user.name;
   home = "/home/${user}";
 
-  # Plausible names; ransomware that skips files called "canary" still hits them.
   decoys = {
     "" = ".recovery-codes.docx";
     "Documents" = ".tax-return-2025.pdf";
@@ -23,7 +16,6 @@ let
   names = lib.attrValues decoys;
   pathOf = folder: name: if folder == "" then "${home}/${name}" else "${home}/${folder}/${name}";
 
-  # About 8 KiB, so size filters don't skip them.
   filler = lib.concatStrings (lib.replicate 120 "Q3 budget review, account summary and notes. ");
 
   touches = field: lib.concatMapStringsSep " or " (n: "${field} contains \"${n}\"") names;
@@ -64,7 +56,7 @@ lib.mkIf config.dotfiles.security.ransomwareTraps {
       priority = "CRITICAL";
       tags = [
         "ransomware"
-        "pause" # dots-alert-watch pauses the process
+        "pause"
         "local"
       ];
     }

@@ -1,14 +1,15 @@
-# User-side security:
-# - the OpenSnitch tray app, which shows the "allow this connection?" dialogs
-#   for the firewall in modules/nixos/security/app-firewall.nix;
-# - flatpak-audit: every newly installed Flatpak is checked automatically and
-#   you're told if it has broad access (it is sandboxed either way).
-{ config, lib, osConfig, pkgs, ... }:
+# User security
+{
+  config,
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
 
 let
   sec = osConfig.dotfiles.security;
 
-  # Apps installed by this configuration are known; only new ones are reported.
   declared = map (p: if builtins.isString p then p else p.appId) config.services.flatpak.packages;
 
   audit = pkgs.writeShellApplication {
@@ -35,7 +36,6 @@ in
     };
   };
 
-  # Runs whenever an app is installed or removed.
   systemd.user.paths.flatpak-audit = lib.mkIf sec.sandboxFlatpaks {
     Unit.Description = "Watch for newly installed Flatpak apps";
     Path = {

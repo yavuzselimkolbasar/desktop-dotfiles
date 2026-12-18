@@ -1,6 +1,10 @@
-# Steam starts with the desktop, straight into the tray (-silent): no window,
-# so it's logged in and updated by the time you open it.
-{ lib, osConfig, pkgs, ... }:
+# Steam
+{
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
 
 lib.mkIf osConfig.dotfiles.features.gaming {
   xdg.autostart = {

@@ -1,8 +1,7 @@
+# Audio
 { ... }:
 
 let
-  # Device rules for the original desktop. Rules that match no device are
-  # ignored, so they are harmless on other machines.
   hideIec958 = profile: {
     "device.profile" = profile;
     "api.acp.auto-profile" = false;

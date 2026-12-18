@@ -1,13 +1,4 @@
-# Declarative disk layout. The installer uses it to partition the disk and
-# NixOS uses it to generate fileSystems and the LUKS unlock settings.
-#
-#   GPT
-#   ├─ ESP   1 GiB  vfat   /boot
-#   └─ root  rest   LUKS2 (optional) → btrfs
-#                    ├─ @      /
-#                    ├─ @home  /home
-#                    ├─ @nix   /nix
-#                    └─ @log   /var/log
+# Disk layout
 { config, lib, ... }:
 
 let
@@ -16,7 +7,7 @@ let
   subvolume = mountpoint: {
     inherit mountpoint;
     mountOptions = [
-      "compress=zstd:1" # fast NVMe: level 1 saves nearly as much space for far less CPU
+      "compress=zstd:1"
       "noatime"
     ];
   };
@@ -39,14 +30,10 @@ let
   luks = {
     type = "luks";
     name = "cryptroot";
-    passwordFile = "/tmp/disk-password"; # read only while the installer formats
+    passwordFile = "/tmp/disk-password";
     settings = {
       allowDiscards = true;
-      bypassWorkqueues = true; # lower latency on SSDs
-      # Try the TPM first. It only releases the key when Secure Boot is on with
-      # the same keys (PCR 7), so the disk opens without typing on this PC
-      # but not after booting something else. No TPM key enrolled yet, or
-      # refused: the passphrase prompt, as before.
+      bypassWorkqueues = true;
       crypttabExtraOpts = lib.optional (
         cfg.tpmUnlock && config.dotfiles.boot.secureBoot
       ) "tpm2-device=auto";

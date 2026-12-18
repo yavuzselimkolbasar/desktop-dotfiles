@@ -58,7 +58,7 @@ modules/theme.nix           the design, a plain function `pkgs: { ... }` importe
 4. **Flatpaks stay sandboxed.** They get no `home` or `host` access; grant specific folders per app, read-only where possible. Don't grant `~/.ssh` (a honeypot key lives there), autostart folders or `xdg-data/flatpak`.
 5. **No nix-ld.** Prebuilt Linux binaries don't run by design. Use the nixpkgs build, or Distrobox / Podman for anything else.
 6. **One design.** Never hardcode a font, colour or theme name outside `theme.nix`.
-7. **Comments explain *why*, in plain language**, for a reader who doesn't know Nix well. Keep them current when behaviour changes.
+7. **Nix files have almost no comments.** Each `.nix` file starts with one short category line (`# Security: hardening`); larger sections may get a short label (`# Privacy`). No explanatory comments in `.nix` files: put explanations in README/docs or commit messages. Shell scripts and other files keep their comments.
 8. **Generated files:** CI regenerates and commits `flake.lock` and `docs/options.md`. Don't edit `docs/options.md` by hand.
 9. **Commits are authored by the repository owner only.** Do not add `Co-Authored-By` or other AI attribution trailers.
 10. **Releases:**

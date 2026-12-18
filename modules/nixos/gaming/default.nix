@@ -1,3 +1,4 @@
+# Gaming
 {
   config,
   lib,
@@ -7,7 +8,6 @@
 
 let
   streaming = config.dotfiles.features.streaming;
-  # Tailscale connected only while in Game Mode (dotfiles.network.tailscaleGameModeOnly).
   tailscaleInGameMode =
     config.dotfiles.network.tailscale && config.dotfiles.network.tailscaleGameModeOnly;
   tailscale = "${config.services.tailscale.package}/bin/tailscale";
@@ -15,8 +15,6 @@ let
   privateV4 = "{ 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 }";
   privateV6 = "{ fe80::/10, fc00::/7 }";
 
-  # Game Mode itself: what NixOS's gamescopeSession runs, plus Sunshine (and
-  # optionally Tailscale) for the length of the session only.
   gameModeSession = pkgs.writeShellScript "steam-game-mode" ''
     # On Game Mode's own screen (started from the desktop), hide the text
     # console's blinking cursor while gamescope starts: a plain black screen.
@@ -66,8 +64,6 @@ let
         passthru.providedSessions = [ "steam" ];
       });
 
-  # Picks the session GDM starts at the next login, then ends this one.
-  # AccountsService remembers it per user; failures just leave it unchanged.
   switchTo =
     session: quit:
     pkgs.writeShellScript "switch-to-${session}" ''
@@ -77,16 +73,10 @@ let
       ${quit}
     '';
 
-  # Steam's "Switch to Desktop" button runs steamos-session-select: Steam
-  # closes, which ends Game Mode and shows the desktop again (or, when Game
-  # Mode was picked on the login screen, makes the next login the desktop).
   steamos-session-select = pkgs.writeShellScriptBin "steamos-session-select" ''
     exec ${switchTo "gnome" "steam -shutdown"}
   '';
 
-  # Game Mode from the desktop runs on its own screen (virtual terminal 8),
-  # next to the desktop instead of replacing it: no logout, no login screen,
-  # and the desktop with its open windows is still there when you come back.
   user = config.dotfiles.user.name;
   vt = "8";
   rememberDesktop = pkgs.writeShellScript "game-mode-remember" ''
@@ -100,8 +90,6 @@ let
     fi
   '';
 
-  # The Game Mode button in the start menu: start Game Mode, or bring it back to the
-  # front if it is already running.
   enterGameMode = pkgs.writeShellScript "enter-game-mode" ''
     if ${pkgs.systemd}/bin/systemctl is-active --quiet game-mode.service; then
       for s in $(${pkgs.systemd}/bin/loginctl list-sessions --no-legend | ${pkgs.gawk}/bin/awk '{ print $1 }'); do
@@ -132,36 +120,24 @@ let
     icon = "steam";
     exec = toString enterGameMode;
     categories = [ "Game" ];
-    # Hidden from the app grid and search: it is a button in ArcMenu instead
-    # (modules/home/gnome/extensions/arcmenu.nix), which still finds it by name.
     noDisplay = true;
   };
 in
 lib.mkIf config.dotfiles.features.gaming {
   programs.steam = {
     enable = true;
-    # Steam's updater is a 32-bit program that draws its text and progress bar
-    # with FreeType. Without the 32-bit library its window stays blank, so a
-    # long client update in Game Mode looks like a frozen black screen.
-    # extraLibraries adds it for both 32 and 64 bit.
     package = pkgs.steam.override {
       extraLibraries = p: [ p.freetype ];
     };
     extraCompatPackages = [ pkgs.proton-ge-bin ];
-    protontricks.enable = false; # not used; per-game fixes go through Proton-GE
+    protontricks.enable = false;
 
     extraPackages = [ steamos-session-select ];
   };
 
-  # Game Mode: the Steam Deck interface. Click the Game Mode button in the start menu;
-  # Steam's "Switch to Desktop" closes it and shows the desktop again. It can
-  # also be picked as a session with the gear on the login screen.
   services.displayManager.sessionPackages = [ gameModeSessionFile ];
   environment.systemPackages = [ gameModeLauncher ];
 
-  # The Game Mode screen: a login session of its own on virtual terminal 8,
-  # started without a password because you are already logged in on the
-  # desktop (only you may start it, below).
   systemd.services.game-mode = {
     description = "Steam Game Mode";
     after = [
@@ -170,7 +146,7 @@ lib.mkIf config.dotfiles.features.gaming {
     ];
     wants = [ "systemd-logind.service" ];
     conflicts = [ "getty@tty${vt}.service" ];
-    restartIfChanged = false; # never pull you out of a game on an update
+    restartIfChanged = false;
     environment = {
       XDG_SESSION_TYPE = "wayland";
       XDG_SESSION_CLASS = "user";
@@ -193,8 +169,6 @@ lib.mkIf config.dotfiles.features.gaming {
       StandardError = "journal";
       UtmpIdentifier = "%n";
       UtmpMode = "user";
-      # As root ("+"): remember the desktop's screen and switch to this one
-      # first, so the session is in front when gamescope takes the display.
       ExecStartPre = [
         "+${rememberDesktop}"
         "+${pkgs.kbd}/bin/chvt ${vt}"
@@ -205,7 +179,6 @@ lib.mkIf config.dotfiles.features.gaming {
   };
   security.pam.services.game-mode.startSession = true;
 
-  # Only the desktop user may start, stop or restart Game Mode, without a password.
   security.polkit.extraConfig = ''
     polkit.addRule(function (action, subject) {
       if (action.id == "org.freedesktop.systemd1.manage-units" &&
@@ -216,32 +189,25 @@ lib.mkIf config.dotfiles.features.gaming {
     });
   '';
 
-  # Streaming to Moonlight or Artemis (Apollo's client) while in Game Mode:
-  # Sunshine, the host Apollo is built on (Apollo itself is Windows-only).
-  # Started and stopped by the session above, never on the desktop.
   services.sunshine = lib.mkIf streaming {
     enable = true;
-    # NVENC on NVIDIA needs the CUDA build (compiled once per Sunshine update).
     package = if nvidia then pkgs.sunshine.override { cudaSupport = true; } else pkgs.sunshine;
-    capSysAdmin = true; # screen capture straight from the GPU (KMS), which gamescope needs
+    capSysAdmin = true;
     autoStart = false;
-    openFirewall = false; # local network only, below
+    openFirewall = false;
     settings = {
       sunshine_name = config.networking.hostName;
       capture = "kms";
       encoder = if nvidia then "nvenc" else "vaapi";
-      origin_web_ui_allowed = "pc"; # settings page only from this computer
+      origin_web_ui_allowed = "pc";
     };
   };
-  # Not part of the desktop session: only Game Mode starts it.
   systemd.user.services.sunshine = lib.mkIf streaming {
     wantedBy = lib.mkForce [ ];
     wants = lib.mkForce [ ];
     partOf = lib.mkForce [ ];
     after = lib.mkForce [ ];
   };
-  # Moonlight's ports, from home and private networks only (WireGuard
-  # included) and Tailscale; the settings page (47990) stays closed to the network.
   networking.firewall.extraInputRules = lib.mkIf streaming (
     ''
       ip saddr ${privateV4} tcp dport { 47984, 47989, 48010 } accept
@@ -249,15 +215,12 @@ lib.mkIf config.dotfiles.features.gaming {
       ip6 saddr ${privateV6} tcp dport { 47984, 47989, 48010 } accept
       ip6 saddr ${privateV6} udp dport { 47998-48000, 48002, 48010 } accept
     ''
-    # Your own devices over Tailscale, from anywhere.
     + lib.optionalString config.dotfiles.network.tailscale ''
       iifname "tailscale0" tcp dport { 47984, 47989, 48010 } accept
       iifname "tailscale0" udp dport { 47998-48000, 48002, 48010 } accept
     ''
   );
 
-  # Lets the Game Mode session (your user) connect and disconnect Tailscale
-  # without sudo. Applied when tailscaled starts.
   services.tailscale.extraSetFlags = lib.mkIf tailscaleInGameMode [
     "--operator=${config.dotfiles.user.name}"
   ];

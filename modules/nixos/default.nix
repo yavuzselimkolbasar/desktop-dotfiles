@@ -1,5 +1,4 @@
-# Entry point for every machine. Each area lives in its own folder; nothing
-# here is machine-specific — machines only set `dotfiles.*` options.
+# System modules
 { inputs, ... }:
 {
   imports = [
@@ -9,17 +8,17 @@
 
     ./options.nix
 
-    ./system # boot, kernel, disk layout, nix, users, locale
-    ./hardware # cpu, graphics, audio, storage, peripherals
-    ./desktop # gnome, fonts, flatpak
-    ./network # networkmanager, encrypted dns, inbound firewall
-    ./security # hardening, antivirus, app firewall, intrusion detection, traps
-    ./backup # btrfs snapshots, offline restic backups
-    ./performance # scheduler, sysctl tuning
+    ./system
+    ./hardware
+    ./desktop
+    ./network
+    ./security
+    ./backup
+    ./performance
     ./gaming
-    ./development # containers, local AI, iPhone access
-    ./maintenance # automatic upgrades
-    ./tools # the `dots` command
+    ./development
+    ./maintenance
+    ./tools
     ./home-manager.nix
   ];
 }

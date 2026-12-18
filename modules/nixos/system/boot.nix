@@ -1,4 +1,10 @@
-{ config, lib, pkgs, ... }:
+# Boot
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.dotfiles.boot;
@@ -6,17 +12,14 @@ in
 {
   boot.loader = {
     efi.canTouchEfiVariables = true;
-    timeout = lib.mkDefault 0; # menu hidden; hold Space while booting to show it
+    timeout = lib.mkDefault 0;
     systemd-boot = {
       enable = lib.mkForce (!cfg.secureBoot);
-      editor = false; # no editing kernel parameters at boot (root bypass)
+      editor = false;
       configurationLimit = 10;
     };
   };
 
-  # Secure Boot: keys are generated on first boot and enrolled on the next
-  # boot if the firmware is in Setup Mode. Microsoft keys are included so
-  # Windows and GPU option ROMs keep working.
   boot.lanzaboote = lib.mkIf cfg.secureBoot {
     enable = true;
     pkiBundle = "/var/lib/sbctl";
@@ -30,7 +33,6 @@ in
 
   environment.systemPackages = lib.optional cfg.secureBoot pkgs.sbctl;
 
-  # Quiet graphical boot; the LUKS passphrase prompt appears on the splash.
   boot.plymouth.enable = true;
   boot.consoleLogLevel = 3;
   boot.kernelParams = [

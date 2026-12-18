@@ -1,3 +1,4 @@
+# Users
 { config, ... }:
 
 let
@@ -13,6 +14,5 @@ in
     ];
   };
 
-  # No root password: administration goes through sudo.
   users.users.root.hashedPassword = "!";
 }

@@ -1,9 +1,9 @@
+# Network
 { config, lib, ... }:
 
 let
   profile = config.dotfiles.network.nextdnsProfile;
 
-  # DNS-over-TLS servers, in systemd-resolved's "IP#TLS-name" syntax.
   dnsServers =
     if profile != null then
       map (ip: "${ip}#${profile}.dns.nextdns.io") [
@@ -23,25 +23,30 @@ in
 {
   networking.networkmanager = {
     enable = true;
-    # DHCP-provided DNS servers are ignored: every lookup is encrypted.
     dns = lib.mkForce "none";
-    wifi.macAddress = "stable"; # a different random MAC per network
-    # Ethernet keeps the real MAC: virtual switches (Hyper-V) and routers with
-    # DHCP reservations drop or ignore an unknown one, and a wired desktop is
-    # not tracked across networks anyway.
-    # IPv6: temporary addresses for outgoing connections, so sites can't
-    # track the device by its address.
+    wifi.macAddress = "stable";
     settings.connection."ipv6.ip6-privacy" = 2;
   };
 
-  # Tailscale: your devices on one private network, from anywhere. The
-  # coordination server only sees which devices exist; traffic is end-to-end
-  # encrypted (WireGuard). Encrypted DNS stays in charge: log in with
-  # `sudo tailscale up --accept-dns=false` and use devices' 100.x addresses.
   services.tailscale = lib.mkIf config.dotfiles.network.tailscale {
     enable = true;
-    openFirewall = true; # UDP 41641: direct connections instead of relays
+    openFirewall = true;
     extraDaemonFlags = [ "--no-logs-no-support" ];
+  };
+
+  assertions = [
+    {
+      assertion =
+        config.dotfiles.vodka.network != "mullvad"
+        || (config.dotfiles.network.mullvad && config.dotfiles.security.appFirewall);
+      message = "dotfiles.vodka.network = \"mullvad\" needs dotfiles.network.mullvad and dotfiles.security.appFirewall.";
+    }
+  ];
+
+  services.mullvad-vpn = lib.mkIf config.dotfiles.network.mullvad {
+    enable = true;
+    gui.enable = true;
+    enableExcludeWrapper = false;
   };
 
   services.resolved = {
@@ -56,20 +61,15 @@ in
     };
   };
 
-  # Inbound firewall (nftables). Everything unsolicited is dropped silently;
-  # outbound connections are checked per program by OpenSnitch
-  # (security/app-firewall.nix). Replies to your own connections, loopback and
-  # the ICMP that IPv6 needs to work are allowed by the NixOS defaults.
   networking.nftables.enable = true;
   networking.firewall = {
     enable = true;
-    rejectPackets = false; # drop: scanners get no answer
+    rejectPackets = false;
     allowPing = true;
     pingLimit = "2/second burst 5 packets";
-    logRefusedConnections = true; # journalctl -k | grep refused
+    logRefusedConnections = true;
     logReversePathDrops = true;
 
-    # GSConnect / KDE Connect, only from local networks, never the internet.
     extraInputRules = ''
       ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } meta l4proto { tcp, udp } th dport 1714-1764 accept
       ip6 saddr { fe80::/10, fc00::/7 } meta l4proto { tcp, udp } th dport 1714-1764 accept

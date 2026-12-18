@@ -1,8 +1,7 @@
-# Low-cost kernel and network hardening; nothing here measurably slows games.
+# Security: hardening
 { config, lib, ... }:
 
 let
-  # Sets a sysctl for both the "all" and "default" interface entries.
   bothInterfaces =
     family: settings:
     lib.concatMapAttrs (key: value: {
@@ -18,8 +17,6 @@ lib.mkIf config.dotfiles.features.hardening {
     "randomize_kstack_offset=on"
   ];
 
-  # Old or obscure network protocols and filesystems, a common source of kernel
-  # exploits. Nothing a desktop uses: HFS+, exFAT, NTFS, UDF and Bluetooth stay.
   boot.blacklistedKernelModules = [
     "dccp"
     "sctp"
@@ -46,11 +43,9 @@ lib.mkIf config.dotfiles.features.hardening {
     "hfs"
   ];
 
-  # Crash dumps can hold passwords and keys from memory.
   systemd.coredump.settings.Coredump.Storage = "none";
 
   boot.kernel.sysctl = {
-    # Kernel information leaks and attack surface
     "kernel.dmesg_restrict" = 1;
     "kernel.kptr_restrict" = 2;
     "kernel.perf_event_paranoid" = 2;

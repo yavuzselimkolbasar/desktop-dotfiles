@@ -1,13 +1,9 @@
-# The desktop's one design. The login screen, GNOME Shell, GTK and libadwaita
-# apps, Qt apps, Flatpaks and the cursor everywhere read their look from here,
-# so changing a line below changes it in every place at once.
+# Theme
 pkgs: {
-  # Dark, with a blue accent that matches the Marble shell theme.
   colorScheme = "dark";
   accent = "blue";
   shellTheme = "Marble-blue-dark";
 
-  # GTK 3 apps (libadwaita apps follow colorScheme and accent by themselves).
   gtk = {
     name = "adw-gtk3-dark";
     package = pkgs.adw-gtk3;
@@ -19,7 +15,7 @@ pkgs: {
     folders = [
       "Colloid"
       "Colloid-Dark"
-    ]; # the theme and the one it inherits from
+    ];
   };
 
   cursor = {
@@ -28,8 +24,6 @@ pkgs: {
     size = 24;
   };
 
-  # System sounds (notifications, alerts, volume): KDE Plasma's Ocean set,
-  # softer than the freedesktop default "water drop" ones.
   sounds = {
     name = "ocean";
     package = pkgs.kdePackages.ocean-sound-theme;
@@ -48,7 +42,6 @@ pkgs: {
       name = "Adwaita Mono";
       size = 11;
     };
-    # Fallbacks for apps that don't ask GNOME (Qt, Electron, browsers).
     families = {
       sansSerif = [
         "Inter"
@@ -69,7 +62,6 @@ pkgs: {
     ];
   };
 
-  # Files in /run/current-system/sw/share/backgrounds/gnome.
   wallpaper = {
     light = "blobs-l.svg";
     dark = "blobs-d.svg";

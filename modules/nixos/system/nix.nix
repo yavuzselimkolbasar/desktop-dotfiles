@@ -1,10 +1,11 @@
+# Nix
 { ... }:
 
 {
   nixpkgs.config.allowUnfree = true;
 
   nix = {
-    channel.enable = false; # flakes only
+    channel.enable = false;
     settings = {
       experimental-features = [
         "nix-command"
@@ -16,7 +17,6 @@
     optimise.automatic = true;
   };
 
-  # nh: readable rebuild output, plus automatic garbage collection.
   programs.nh = {
     enable = true;
     flake = "/etc/nixos";

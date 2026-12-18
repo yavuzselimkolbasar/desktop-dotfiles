@@ -1,6 +1,4 @@
-# Weekly: take the configuration from GitHub (tools/default.nix), update flake inputs, build, and make the result the default for the
-# NEXT boot. Never reboots or shuts down by itself. Old generations are
-# cleaned by nh (system/nix.nix).
+# Maintenance
 { config, lib, ... }:
 
 lib.mkIf config.dotfiles.features.autoUpgrade {

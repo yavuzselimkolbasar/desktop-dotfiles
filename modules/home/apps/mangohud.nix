@@ -1,5 +1,4 @@
-# Performance overlay for games. Start a game with `mangohud %command%` in
-# Steam, then toggle it with F12.
+# MangoHud
 { lib, osConfig, ... }:
 
 lib.mkIf osConfig.dotfiles.features.gaming {
