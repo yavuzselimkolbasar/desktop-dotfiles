@@ -91,7 +91,7 @@ if [[ $mode == import ]]; then
   # one of the checksums built into the launcher. D3D12 (the Agility SDK) is
   # left out on purpose: VODKA's Linux guide says not to use it.
   import_from=$(realpath -e -- "$import_from") || die "no such folder"
-  known=$(grep -aoE '[0-9A-Fa-f]{64}' "$VODKA/vodka-launcher-native" | tr 'A-F' 'a-f' | sort -u)
+  known=$(grep -aoE '[0-9A-Fa-f]{64}' "$VODKA/vodka-launcher" | tr 'A-F' 'a-f' | sort -u)
   copied=0 skipped=0
   while IFS= read -r -d '' file; do
     rel=${file#"$import_from"/}
@@ -283,7 +283,7 @@ args+=("${net[@]}")
 if [[ $mode == launcher ]]; then
   args+=(--setenv WEBKIT_DISABLE_DMABUF_RENDERER 1)
   exec "${pre[@]}" bwrap "${args[@]}" --chdir "$app" "$LAUNCHER_RUNTIME/bin/vodka-launcher-runtime" \
-    -c "exec $app/vodka-launcher-native"
+    -c "exec $app/vodka-launcher"
 fi
 if ((shell)); then
   exec "${pre[@]}" bwrap "${args[@]}" --chdir "$HOME" bash
