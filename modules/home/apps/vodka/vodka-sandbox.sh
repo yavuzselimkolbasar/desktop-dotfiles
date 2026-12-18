@@ -51,6 +51,21 @@ unset LD_PRELOAD
 : "${USER:=$(id -un)}"
 export PATH="$PATH:/run/wrappers/bin:/run/current-system/sw/bin"
 
+# Steam runs shortcuts in a container of its own, where the Mullvad tunnel's
+# user namespace can't be set up. Start again outside it, through the user's
+# systemd, and wait, so Steam still sees the game running.
+if [[ -e /.host-etc && -z ${VODKA_ON_HOST:-} ]]; then
+  pass=(--setenv VODKA_ON_HOST=1)
+  while IFS='=' read -r name _; do
+    case $name in
+      DISPLAY | WAYLAND_DISPLAY | XAUTHORITY | XDG_SESSION_DESKTOP | LARP_* | VODKA_* | VKD3D_* | DXVK_* | PROTON_* | GAMEID | SteamGameId | SteamAppId | SteamOverlayGameId | GAMESCOPE_WAYLAND_DISPLAY)
+        pass+=(--setenv "$name=${!name}")
+        ;;
+    esac
+  done < <(env)
+  exec systemd-run --user --wait --collect --quiet "${pass[@]}" -- "$0" "$@"
+fi
+
 here="$HOME/$DATA_DIR"
 sandbox_home="$here/home"
 runtimes="$here/runtimes"
