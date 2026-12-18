@@ -25,6 +25,7 @@ let
       gawk
       iproute2
       jq
+      libnotify
       wireguard-tools
     ];
     text = builtins.readFile ./vpn-up.sh;
@@ -35,7 +36,9 @@ let
     runtimeInputs = with pkgs; [
       coreutils
       curl
+      gnused
       jq
+      osConfig.services.mullvad-vpn.package
       wireguard-tools
     ];
     runtimeEnv.DATA_DIR = cfg.dataDir;
@@ -115,6 +118,7 @@ let
       util-linux
       findutils
       gnugrep
+      libnotify
     ];
     runtimeEnv = {
       VODKA = vodka;

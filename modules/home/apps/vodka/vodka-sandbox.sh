@@ -38,6 +38,10 @@ EOF
 }
 die() {
   echo "vodka-sandbox: $*" >&2
+  # Started from Steam or Cartridges: say why, on the desktop.
+  if [[ ! -t 2 ]]; then
+    notify-send -a "$GAME_NAME" -i applications-games "$GAME_NAME didn't start" "$*" 2>/dev/null || true
+  fi
   exit 1
 }
 
@@ -274,7 +278,9 @@ if [[ $NET == mullvad ]]; then
   [[ -x $PASTA && -x $VPN_UP && -f $RESOLV ]] || die "NET=mullvad needs PASTA, VPN_UP and RESOLV"
   vpn_conf="$here/mullvad-wg.json"
   [[ -f $vpn_conf ]] || die "no Mullvad tunnel for the game yet: run vodka-vpn-setup once"
-  net=(--uid "$(id -u)" --gid "$(id -g)" --ro-bind "$RESOLV" /etc/resolv.conf)
+  # /etc/resolv.conf is a link (to systemd-resolved's file): bwrap can only
+  # mount on what it points to.
+  net=(--uid "$(id -u)" --gid "$(id -g)" --ro-bind "$RESOLV" "$(realpath -m /etc/resolv.conf)")
   pre=("$PASTA" --config-net --quiet --ipv4-only --no-map-gw
     --tcp-ports none --udp-ports none --tcp-ns none --udp-ns none
     -- "$VPN_UP" "$vpn_conf" "$run/vodka-vpn.json" --)

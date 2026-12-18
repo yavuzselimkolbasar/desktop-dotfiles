@@ -1,7 +1,8 @@
 # vodka-vpn-setup: a Mullvad WireGuard tunnel of the game's own.
 #
-#   vodka-vpn-setup          register a key for the game (asks for your
-#                            Mullvad account number once) and pick a server
+#   vodka-vpn-setup          register a key for the game (with the account
+#                            the Mullvad app is logged in to, or it asks for
+#                            the account number) and pick a server
 #   vodka-vpn-setup CC       pick a server in country CC (de, nl, se, us...)
 #   vodka-vpn-setup --new-key  register a new key
 #
@@ -34,8 +35,11 @@ case ${1:-} in
 esac
 
 if ((new_key)) || [[ ! -f $conf ]]; then
-  read -rsp "Mullvad account number: " account
-  echo >&2
+  account=$(mullvad account get 2>/dev/null | sed -n 's/^Mullvad account:[[:space:]]*\([0-9]\{16\}\).*/\1/p')
+  if [[ -z $account ]]; then
+    read -rsp "Mullvad account number: " account
+    echo >&2
+  fi
   account=${account//[^0-9]/}
   [[ ${#account} -eq 16 ]] || die "an account number has 16 digits"
   token=$(jq -n --arg a "$account" '{account_number: $a}' |

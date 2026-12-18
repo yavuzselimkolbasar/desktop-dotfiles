@@ -18,6 +18,7 @@ shift 2
 
 die() {
   echo "vodka-vpn: $*" >&2
+  notify-send -a "Mullvad VPN" -i network-vpn-disabled-symbolic "GTA VI: no Mullvad tunnel" "$*" 2>/dev/null || true
   exit 1
 }
 
