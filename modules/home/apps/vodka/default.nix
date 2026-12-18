@@ -12,7 +12,7 @@ let
   enabled = osConfig.dotfiles.features.gaming && cfg.gameDir != null;
   nvidia = osConfig.dotfiles.hardware.gpu == "nvidia";
 
-  version = "0.7.7";
+  version = "0.7.2";
 
   mods = import ./mods.nix { inherit lib pkgs; };
   net = import ./net.nix { inherit pkgs; };
@@ -47,7 +47,7 @@ let
 
   release = pkgs.fetchurl {
     url = "https://github.com/skuza-oss/vodka/releases/download/v${version}/vodka-linux-x86_64.tar.gz";
-    sha256 = "b1f7d2a418094d909a6667dba03966fdd00ecd4346929645201b8852c22fdd4e";
+    sha256 = "c56a3d70600d195f42e664536082d6cefac3900d4c818eae5a51639eeb2b1b46";
   };
 
   sdkCabinet = pkgs.fetchurl {
