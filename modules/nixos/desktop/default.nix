@@ -34,6 +34,25 @@ in
         commandLineArgs = "--enable-blink-features=MiddleClickAutoscroll";
       };
     })
+    # spotifast 0.18.0
+    (_final: prev: {
+      spotifast = prev.spotifast.overrideAttrs (
+        finalAttrs: _old: {
+          version = "0.18.0";
+          src = prev.fetchFromGitHub {
+            owner = "crmne";
+            repo = "spotifast";
+            tag = "v${finalAttrs.version}";
+            hash = "sha256-SdL9Xe222B58LsA04ublFmwsIb9i7ESUJhZL4xml0Es=";
+          };
+          cargoDeps = prev.rustPlatform.fetchCargoVendor {
+            inherit (finalAttrs) src;
+            name = "spotifast-${finalAttrs.version}";
+            hash = "sha256-4Mc6jy9zk6S9ZMu6IoOr6O/kOqyc4gFGP6rD4EvHSMU=";
+          };
+        }
+      );
+    })
   ];
 
   environment.gnome.excludePackages = with pkgs; [

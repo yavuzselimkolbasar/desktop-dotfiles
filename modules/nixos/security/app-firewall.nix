@@ -134,6 +134,31 @@ lib.mkIf sec.appFirewall {
     }
     // {
       "011-spotifast" = allowPath "011-spotifast" "${pkgs.spotifast}/bin/.spotifast-wrapped";
+      "015-soloist" = {
+        name = "015-soloist";
+        enabled = true;
+        action = "allow";
+        duration = "always";
+        operator = {
+          type = "list";
+          operand = "list";
+          sensitive = false;
+          list = [
+            {
+              type = "regexp";
+              operand = "process.path";
+              sensitive = false;
+              data = "^${lib.escapeRegex home}/\\.local/state/spotifast/soloist/builds/[0-9a-f]{64}/soloist$";
+            }
+            {
+              type = "regexp";
+              operand = "dest.host";
+              sensitive = false;
+              data = "(^|\\.)(spotify\\.com|spotifycdn\\.com|scdn\\.co|spotify\\.net)$";
+            }
+          ];
+        };
+      };
     }
     # VODKA sandbox: Mullvad only
     // lib.optionalAttrs (config.dotfiles.vodka.network == "mullvad") {

@@ -20,6 +20,24 @@ let
   };
 
   vaktisalah = pkgs.callPackage ./vaktisalah { };
+
+  # spotifast (FHS for Soloist)
+  spotifast = pkgs.buildFHSEnv {
+    name = "spotifast";
+    targetPkgs =
+      p: [
+        p.spotifast
+        p.libpulseaudio
+        p.gcc.cc.lib
+        p.ffmpeg_7-headless
+      ];
+    runScript = "spotifast";
+    extraInstallCommands = ''
+      mkdir -p $out/share
+      ln -s ${pkgs.spotifast}/share/applications $out/share/applications
+      ln -s ${pkgs.spotifast}/share/icons $out/share/icons
+    '';
+  };
   vaktisalahDesktop = "io.github.eminfedar.vaktisalah-gtk-rs";
 
   groups = with pkgs; {
