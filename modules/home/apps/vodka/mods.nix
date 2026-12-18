@@ -121,6 +121,8 @@ let
 
     # Native mods
     x ${x3gps} gps; put gps/x3GPS.dll mods/x3GPS.dll
+    x ${vicePatch} vp; put vp/VicePatch.dll mods/VicePatch.dll
+    : > off; put off mods/hexabyss-update.off
 
     # Menyoo (trainer build, no network code)
     x ${menyoo} my; m=my/Menyoo-DX12-v4.3.1-Windows-x64
