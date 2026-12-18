@@ -136,7 +136,7 @@ Each group is a switch under `dotfiles.features`, all on by default.
   - Brave Origin (default browser)
   - Vesktop (Discord) and qBittorrent
   - Bitwarden and Ente Auth
-  - Spotify and Showtime
+  - Spotify (the spotifast client) and Showtime
   - Mission Center, Bazaar (app store), OBS, Easy Effects
 
 ### ⚡ Performance

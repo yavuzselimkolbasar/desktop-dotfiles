@@ -130,9 +130,6 @@ lib.mkIf sec.appFirewall {
       }
     )
     // {
-      "008-spotify" = allowPath "008-spotify" "${pkgs.spotify}/share/spotify/.spotify-wrapped";
-    }
-    // {
       "011-spotifast" = allowPath "011-spotifast" "${pkgs.spotifast}/bin/.spotifast-wrapped";
       "015-soloist" = {
         name = "015-soloist";

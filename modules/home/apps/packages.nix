@@ -8,20 +8,9 @@
 }:
 
 let
-  spotify = pkgs.symlinkJoin {
-    name = "spotify";
-    paths = [ pkgs.spotify ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      wrapProgram $out/bin/spotify \
-        --unset NIXOS_OZONE_WL \
-        --add-flags --ozone-platform=x11
-    '';
-  };
-
   vaktisalah = pkgs.callPackage ./vaktisalah { };
 
-  # spotifast (FHS for Soloist)
+  # Spotify: spotifast (FHS for Soloist)
   spotifast = pkgs.buildFHSEnv {
     name = "spotifast";
     targetPkgs =
@@ -33,9 +22,9 @@ let
       ];
     runScript = "spotifast";
     extraInstallCommands = ''
-      mkdir -p $out/share
-      ln -s ${pkgs.spotifast}/share/applications $out/share/applications
-      ln -s ${pkgs.spotifast}/share/icons $out/share/icons
+      mkdir -p $out/share/applications
+      sed -e 's/^Name=.*/Name=Spotify/' -e 's/^Icon=.*/Icon=spotify-client/' \
+        ${pkgs.spotifast}/share/applications/spotifast.desktop > $out/share/applications/spotifast.desktop
     '';
   };
   vaktisalahDesktop = "io.github.eminfedar.vaktisalah-gtk-rs";
@@ -73,7 +62,6 @@ let
       filezilla
       obs-studio
       easyeffects
-      spotify
       spotifast
       pavucontrol
       vaktisalah
