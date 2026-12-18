@@ -933,6 +933,37 @@ string
 
 
 
+## dotfiles\.network\.mullvad
+
+
+
+Whether to enable Mullvad VPN: the daemon, the desktop app and a switch in GNOME’s quick
+settings\. Off until you log in with your account number in the app
+\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+
+
+*Example:*
+
+```nix
+true
+```
+
+
+
 ## dotfiles\.network\.nextdnsProfile
 
 
@@ -1466,6 +1497,30 @@ null
 
 
 
+## dotfiles\.vodka\.mods
+
+
+
+The reviewed mods (modules/home/apps/vodka/mods\.nix): VISE with its
+scripts and plugins, native mods, Menyoo and the Discord Rich
+Presence helper, pinned by checksum\. The game folder gets a writable
+layer in ` dataDir `/runner for their settings and logs\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+false
+```
+
+
+
 ## dotfiles\.vodka\.name
 
 
@@ -1493,6 +1548,30 @@ string matching the pattern \[^"
 
 ```nix
 "My Game"
+```
+
+
+
+## dotfiles\.vodka\.network
+
+
+
+Internet for the sandbox\. “none”: no network\. “mullvad”: only
+through the Mullvad tunnel (wg0-mullvad); the app firewall blocks
+everything else, so with Mullvad off the game is offline\. Needs
+` network.mullvad ` and ` security.appFirewall `\.
+
+
+
+*Type:*
+one of “none”, “mullvad”
+
+
+
+*Default:*
+
+```nix
+"none"
 ```
 
 
