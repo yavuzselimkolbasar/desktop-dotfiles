@@ -151,9 +151,15 @@ lib.mkIf sec.appFirewall {
             vodkaPasta
             {
               type = "simple";
-              operand = "iface.out";
+              operand = "protocol";
               sensitive = false;
-              data = "wg0-mullvad";
+              data = "udp";
+            }
+            {
+              type = "simple";
+              operand = "dest.port";
+              sensitive = false;
+              data = "51820";
             }
           ];
         };
@@ -164,6 +170,31 @@ lib.mkIf sec.appFirewall {
         action = "deny";
         duration = "always";
         operator = vodkaPasta;
+      };
+      "014-vodka-vpn-setup" = {
+        name = "014-vodka-vpn-setup";
+        enabled = true;
+        action = "allow";
+        duration = "always";
+        operator = {
+          type = "list";
+          operand = "list";
+          sensitive = false;
+          list = [
+            {
+              type = "simple";
+              operand = "process.path";
+              sensitive = false;
+              data = "${pkgs.curl.bin}/bin/curl";
+            }
+            {
+              type = "simple";
+              operand = "dest.host";
+              sensitive = false;
+              data = "api.mullvad.net";
+            }
+          ];
+        };
       };
     }
     // {

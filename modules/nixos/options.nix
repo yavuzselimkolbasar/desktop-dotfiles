@@ -363,10 +363,11 @@ in
         ];
         default = "none";
         description = ''
-          Internet for the sandbox. "none": no network. "mullvad": only
-          through the Mullvad tunnel (wg0-mullvad); the app firewall blocks
-          everything else, so with Mullvad off the game is offline. Needs
-          `network.mullvad` and `security.appFirewall`.
+          Internet for the sandbox. "none": no network. "mullvad": a Mullvad
+          WireGuard tunnel of the game's own, whether or not the system's
+          Mullvad is on; nothing else is affected, and the game can't reach
+          the internet around it. Set it up once with `vodka-vpn-setup`.
+          Needs `network.mullvad` and `security.appFirewall`.
         '';
       };
     };

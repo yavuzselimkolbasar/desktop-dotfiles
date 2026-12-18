@@ -2,16 +2,27 @@
 // Mullvad doesn't go through NetworkManager, so GNOME's own VPN switch never
 // shows it. This one asks Mullvad's own command (`mullvad`, a fixed Nix store
 // path put in by default.nix) for the state and follows its changes with
-// `mullvad status listen`; clicking connects or disconnects. Nothing else runs.
+// `mullvad status listen`; clicking connects or disconnects the whole system.
+// The game's own tunnel (VODKA sandbox, vpn-up.sh) writes its state to
+// $XDG_RUNTIME_DIR/vodka-vpn.json while the game runs; it is shown in the
+// menu and the subtitle. Nothing else runs.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {QuickMenuToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 const MULLVAD = '@mullvad@';
 const RETRY_SECONDS = 5; // when the daemon isn't running (yet)
+const GAME_SECONDS = 3; // how often the game tunnel's state file is read
+const GAME_NAME = 'GTA VI';
+const GAME_LABELS = {
+    connecting: 'connecting to Mullvad…',
+    connected: 'on Mullvad',
+    error: 'Mullvad tunnel failed (offline)',
+};
 
 const LABELS = {
     connected: 'Connected',
@@ -54,21 +65,49 @@ class MullvadToggle extends QuickMenuToggle {
     _init() {
         super._init({title: 'Mullvad VPN', iconName: 'network-vpn-symbolic', toggleMode: false});
         this.menu.setHeader('network-vpn-symbolic', 'Mullvad VPN');
+        this._gameItem = new PopupMenu.PopupImageMenuItem('', 'applications-games-symbolic', {reactive: false});
+        this._gameItem.visible = false;
+        this.menu.addMenuItem(this._gameItem);
         this.menu.addAction('Open Mullvad VPN', () => {
             Gio.DesktopAppInfo.new('mullvad-vpn.desktop')?.launch([], null);
             Main.panel.closeQuickSettings();
         });
         this._state = 'unknown';
+        this._place = '';
+        this._game = null;
         this.connect('clicked', () => this._flip());
     }
 
     setState({state, place}) {
         this._state = state;
+        this._place = place;
         const on = state === 'connected' || state === 'connecting';
         this.checked = on || state === 'error';
         this.iconName = ICONS[state] ?? 'network-vpn-disabled-symbolic';
-        this.subtitle = state === 'connected' && place ? place : (LABELS[state] ?? state);
         this.reactive = state !== 'unknown';
+        this._subtitle();
+    }
+
+    // game: null when the game isn't running, else {state, city, country}
+    setGame(game) {
+        this._game = game;
+        if (game) {
+            const where = [game.city, game.country].filter(Boolean).join(', ');
+            const label = GAME_LABELS[game.state] ?? game.state;
+            this._gameItem.label.text = `${GAME_NAME}: ${label}${game.state === 'connected' && where ? ` (${where})` : ''}`;
+        }
+        this._gameItem.visible = !!game;
+        this._subtitle();
+    }
+
+    _subtitle() {
+        const s = this._state;
+        let text = s === 'connected' && this._place ? this._place : (LABELS[s] ?? s);
+        if (this._game?.state === 'connected')
+            text += ` · ${GAME_NAME} ✓`;
+        else if (this._game)
+            text += ` · ${GAME_NAME} …`;
+        this.subtitle = text;
     }
 
     _flip() {
@@ -94,8 +133,19 @@ class MullvadIndicator extends SystemIndicator {
     }
 
     setState(s) {
+        this._system = s.state === 'connected';
         this.toggle.setState(s);
-        this._icon.visible = s.state === 'connected';
+        this._showIcon();
+    }
+
+    setGame(game) {
+        this._gameOn = game?.state === 'connected';
+        this.toggle.setGame(game);
+        this._showIcon();
+    }
+
+    _showIcon() {
+        this._icon.visible = !!(this._system || this._gameOn);
     }
 });
 
@@ -106,9 +156,32 @@ export default class MullvadToggleExtension extends Extension {
         this._indicator.setState({state: 'unknown', place: ''});
         this._retry = 0;
         this._listen();
+        this._gamePath = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'vodka-vpn.json']);
+        this._readGame();
+        this._gameTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, GAME_SECONDS, () => {
+            this._readGame();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    // The game tunnel's state file, if the process that wrote it still runs.
+    _readGame() {
+        let game = null;
+        try {
+            const [ok, bytes] = GLib.file_get_contents(this._gamePath);
+            if (ok) {
+                const s = JSON.parse(new TextDecoder().decode(bytes));
+                if (Number.isInteger(s.pid) && GLib.file_test(`/proc/${s.pid}`, GLib.FileTest.EXISTS))
+                    game = s;
+            }
+        } catch {}
+        this._indicator?.setGame(game);
     }
 
     disable() {
+        if (this._gameTimer)
+            GLib.source_remove(this._gameTimer);
+        this._gameTimer = 0;
         this._cancellable?.cancel();
         this._cancellable = null;
         this._proc?.force_exit();

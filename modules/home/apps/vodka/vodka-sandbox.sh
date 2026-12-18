@@ -10,17 +10,19 @@
 #
 # Set by Nix (modules/home/apps/vodka): VODKA, LAUNCHER_RUNTIME, SETTINGS,
 # SHORTCUTS, UMU, PROTON_GE, GAME_DIR, DATA_DIR, GAME_NAME, and optionally
-# MODS (the reviewed mod files, mods.nix), NET ("none" or "mullvad"), PASTA
-# and RESOLV (net.nix).
+# MODS (the reviewed mod files, mods.nix), NET ("none" or "mullvad"), PASTA,
+# VPN_UP and RESOLV (net.nix, vpn-up.sh).
 #
 # With MODS, the program folder is VODKA + runtimes + MODS read-only, with a
 # writable layer on top in ~/$DATA_DIR/runner: what VISE, Menyoo and the
 # other mods write (settings, logs) lands there and survives updates.
 #
-# With NET=mullvad the sandbox gets a network from pasta (a copy of its own,
-# net.nix) instead of none. pasta binds its sockets to wg0-mullvad, and the
-# app firewall (security/app-firewall.nix, 011/012-vodka) lets that copy out
-# only through wg0-mullvad. With Mullvad off, the game is offline.
+# With NET=mullvad the game gets a Mullvad tunnel of its own, whether or not
+# the system's Mullvad is on, and other programs are not affected. pasta (a
+# copy of its own, net.nix) gives the sandbox a network, and vpn-up.sh
+# brings up WireGuard in it with routes that only lead into the tunnel. The
+# app firewall (security/app-firewall.nix, 012/013-vodka) lets that pasta
+# send only WireGuard. Set up once with `vodka-vpn-setup`.
 
 usage() {
   cat >&2 <<EOF
@@ -265,18 +267,17 @@ while IFS='=' read -r name _; do
 done < <(env)
 
 # Network: none (a network namespace of its own with nothing in it), or
-# pasta's, bound to the Mullvad tunnel. DNS goes to Mullvad's resolver in
-# the tunnel.
+# the game's own Mullvad tunnel. DNS goes to Mullvad's resolver in the tunnel.
 net=(--unshare-net)
 pre=()
 if [[ $NET == mullvad ]]; then
-  [[ -x $PASTA && -f $RESOLV ]] || die "NET=mullvad needs PASTA and RESOLV"
-  ip -o link show wg0-mullvad >/dev/null 2>&1 ||
-    die "Mullvad is not connected (no wg0-mullvad): connect it first"
+  [[ -x $PASTA && -x $VPN_UP && -f $RESOLV ]] || die "NET=mullvad needs PASTA, VPN_UP and RESOLV"
+  vpn_conf="$here/mullvad-wg.json"
+  [[ -f $vpn_conf ]] || die "no Mullvad tunnel for the game yet: run vodka-vpn-setup once"
   net=(--uid "$(id -u)" --gid "$(id -g)" --ro-bind "$RESOLV" /etc/resolv.conf)
   pre=("$PASTA" --config-net --quiet --ipv4-only --no-map-gw
     --tcp-ports none --udp-ports none --tcp-ns none --udp-ns none
-    --outbound-if4 wg0-mullvad --)
+    -- "$VPN_UP" "$vpn_conf" "$run/vodka-vpn.json" --)
 fi
 args+=("${net[@]}")
 

@@ -18,6 +18,30 @@ let
   net = import ./net.nix { inherit pkgs; };
   resolv = pkgs.writeText "vodka-resolv.conf" "nameserver 10.64.0.1\n";
 
+  vpn-up = pkgs.writeShellApplication {
+    name = "vodka-vpn-up";
+    runtimeInputs = with pkgs; [
+      coreutils
+      gawk
+      iproute2
+      jq
+      wireguard-tools
+    ];
+    text = builtins.readFile ./vpn-up.sh;
+  };
+
+  vpn-setup = pkgs.writeShellApplication {
+    name = "vodka-vpn-setup";
+    runtimeInputs = with pkgs; [
+      coreutils
+      curl
+      jq
+      wireguard-tools
+    ];
+    runtimeEnv.DATA_DIR = cfg.dataDir;
+    text = builtins.readFile ./vpn-setup.sh;
+  };
+
   release = pkgs.fetchurl {
     url = "https://github.com/skuza-oss/vodka/releases/download/v${version}/vodka-linux-x86_64.tar.gz";
     sha256 = "b1f7d2a418094d909a6667dba03966fdd00ecd4346929645201b8852c22fdd4e";
@@ -91,7 +115,6 @@ let
       util-linux
       findutils
       gnugrep
-      iproute2
     ];
     runtimeEnv = {
       VODKA = vodka;
@@ -108,13 +131,14 @@ let
     // lib.optionalAttrs cfg.mods { MODS = mods.runner; }
     // lib.optionalAttrs (cfg.network == "mullvad") {
       PASTA = "${net}/bin/pasta";
+      VPN_UP = lib.getExe vpn-up;
       RESOLV = resolv;
     };
     text = builtins.readFile ./vodka-sandbox.sh;
   };
 in
 lib.mkIf enabled {
-  home.packages = [ vodka-sandbox ];
+  home.packages = [ vodka-sandbox ] ++ lib.optional (cfg.network == "mullvad") vpn-setup;
 
   home.file."${cfg.dataDir}/vodka-sandbox".source = lib.getExe vodka-sandbox;
 
